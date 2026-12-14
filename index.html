@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#000000">
-<title>Горизонт событий — Event Horizon — 事件视界</title>
-<meta name="description" content="Падение в чёрную дыру в реальном времени: каждый пиксель — луч света, который считает твоя видеокарта. A real-time black hole fall. 实时黑洞坠落模拟。">
+<title>Горизонт событий — интерактивная научная визуализация</title>
+<meta name="description" content="Научно-познавательная интерактивная визуализация падения к сверхмассивной чёрной дыре и процедурная модель галактики.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23ffa05a' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='%23000'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -30,7 +30,7 @@ body{margin:0;background:var(--void);font-family:var(--sans);-webkit-font-smooth
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;z-index:0;cursor:grab}
 html.lock #gl{touch-action:none}
 #gl:active{cursor:grabbing}
-#scroller{height:1000vh;pointer-events:none}
+#scroller{height:1550vh;pointer-events:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 :focus-visible{outline:2px solid var(--ember);outline-offset:3px}
 [hidden]{display:none!important}
@@ -41,9 +41,17 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   background:
     linear-gradient(to top,rgba(0,0,0,.82) 0%,rgba(0,0,0,.35) 38%,rgba(0,0,0,0) 62%),
     linear-gradient(to right,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 55%);
-  transition:opacity 1.6s ease,visibility 0s linear 1.6s}
+  transition:opacity 1.6s ease,visibility 0s linear 1.6s;overflow-y:auto}
 #gate.out{opacity:0;visibility:hidden;pointer-events:none}
-.gate-in{max-width:46rem}
+.gate-in{max-width:46rem;width:100%;margin:auto 0 0}
+.pace-picker{margin:0 0 18px;max-width:46rem}
+.pace-title{font:500 11px/1.3 var(--sans);letter-spacing:.13em;text-transform:uppercase;color:var(--faint);margin:0 0 9px}
+.pace-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pace-card{min-width:0;min-height:84px;text-align:left;padding:11px 12px;border:1px solid rgba(232,237,246,.2);border-radius:2px;background:rgba(0,0,0,.38);transition:background .25s,border-color .25s,transform .25s}
+.pace-card:hover{border-color:rgba(232,237,246,.55);background:rgba(232,237,246,.06)}
+.pace-card[aria-pressed="true"]{border-color:var(--ember);background:rgba(255,160,90,.09);box-shadow:inset 0 0 0 1px rgba(255,160,90,.12)}
+.pace-card b{display:block;font:500 12.5px/1.25 var(--sans);color:var(--photon);margin-bottom:6px}
+.pace-card span{display:block;font:11px/1.45 var(--sans);color:var(--dim)}
 #gate h1{margin:0 0 .35em;font:300 clamp(40px,9vw,120px)/.98 var(--serif);letter-spacing:-.025em;
   animation:arrive 3.2s cubic-bezier(.2,.7,.1,1) both}
 @keyframes arrive{from{letter-spacing:.28em;opacity:0;filter:blur(14px)}60%{opacity:1}to{letter-spacing:-.025em;filter:none}}
@@ -55,8 +63,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .btn:hover{border-color:var(--photon);background:rgba(232,237,246,.08)}
 .btn.main{background:var(--photon);color:#000;border-color:var(--photon)}
 .btn.main:hover{background:#fff}
-.skip{display:block;margin-top:20px;font:13px/1.4 var(--sans);color:var(--faint);text-decoration:underline;text-underline-offset:4px}
-.skip:hover{color:var(--dim)}
 .langrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px;animation:rise 1.4s 2.6s ease both}
 .langrow button{font:12.5px/1 var(--sans);color:var(--faint);padding:8px 12px;border:1px solid var(--faint);border-radius:2px;transition:color .2s,border-color .2s,background .2s}
 .langrow button:hover{color:var(--photon);border-color:var(--photon)}
@@ -64,7 +70,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 /* ---------- телеметрия и управление ---------- */
 .tele{position:fixed;z-index:4;left:max(6vw,calc(22px + var(--sal)));top:max(5vh,calc(16px + var(--sat)));
-  display:grid;grid-template-columns:repeat(4,auto);column-gap:clamp(14px,2.4vw,36px);row-gap:10px;pointer-events:none;
+  display:grid;grid-template-columns:repeat(2,max-content);column-gap:clamp(14px,2.4vw,36px);row-gap:8px;pointer-events:none;
   opacity:0;transition:opacity 1.2s ease}
 html[data-s="fall"] .tele,html[data-s="cross"].tele-on .tele{opacity:1}
 .tele div{min-width:0}
@@ -73,12 +79,13 @@ html[data-s="fall"] .tele,html[data-s="cross"].tele-on .tele{opacity:1}
 .tele b.hot{color:var(--ember)}
 .ctl{position:fixed;z-index:6;right:max(5vw,calc(16px + var(--sar)));top:max(5vh,calc(14px + var(--sat)));
   display:flex;gap:18px;flex-wrap:wrap;justify-content:flex-end;opacity:0;transition:opacity 1.2s ease;pointer-events:none;max-width:56vw}
-html[data-s="fall"] .ctl,html[data-s="universe"] .ctl,html[data-s="bang"] .ctl{opacity:1;pointer-events:auto}
+html[data-s="fall"] .ctl,html[data-s="cross"] .ctl,html[data-s="universe"] .ctl,html[data-s="bang"] .ctl{opacity:1;pointer-events:auto}
 .ctl button{font:13px/1 var(--sans);color:var(--dim);padding:6px 2px;border-bottom:1px solid transparent;transition:color .2s,border-color .2s;white-space:nowrap}
 .ctl button:hover,.ctl button[aria-pressed="true"]{color:var(--photon);border-color:var(--faint)}
-#btnAuto,#btnPause{display:none}
+#btnAuto,#btnPause,#btnSpeed{display:none}
 html[data-s="fall"] #btnAuto{display:block}
-html[data-s="fall"] #btnPause,html[data-s="bang"] #btnPause,html[data-s="universe"] #btnPause{display:block}
+html[data-s="fall"] #btnPause,html[data-s="cross"] #btnPause,html[data-s="bang"] #btnPause,html[data-s="universe"] #btnPause{display:block}
+html[data-s="fall"] #btnSpeed,html[data-s="cross"] #btnSpeed,html[data-s="bang"] #btnSpeed,html[data-s="universe"] #btnSpeed{display:block}
 .rail{position:fixed;z-index:4;right:max(2.2vw,calc(12px + var(--sar)));top:24vh;bottom:24vh;width:1px;background:rgba(232,237,246,.16);opacity:0;transition:opacity 1s}
 html[data-s="fall"] .rail{opacity:1}
 .rail i{position:absolute;left:-2px;width:5px;height:5px;border-radius:50%;background:var(--ember);transform:translateY(-50%);box-shadow:0 0 10px var(--ember)}
@@ -96,13 +103,6 @@ html[data-s="gate"] .ch,html[data-s="cross"] .ch,html[data-s="bang"] .ch,html[da
   background:linear-gradient(to top,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 40%);opacity:0;transition:opacity 1s}
 html[data-s="fall"] .shade{opacity:1}
 
-/* ---------- тикер фактов ---------- */
-#fact{position:fixed;z-index:4;right:max(6vw,calc(22px + var(--sar)));bottom:max(7vh,calc(46px + var(--sab)));
-  width:min(25rem,58vw);text-align:right;pointer-events:none;opacity:0;transition:opacity 1.2s}
-html[data-s="fall"] #fact{opacity:1}
-#fact span{display:block;font:italic 400 13.5px/1.65 var(--serif);color:var(--faint);text-wrap:pretty}
-#fact b{display:block;font:600 10.5px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,160,90,.65);margin-bottom:.5em}
-
 #story{position:fixed;z-index:5;inset:0;display:grid;place-items:center;text-align:center;
   padding:calc(12vh + var(--sat)) 8vw calc(12vh + var(--sab));pointer-events:none}
 #story span{display:block;max-width:22em;font:italic 300 clamp(28px,5vw,68px)/1.14 var(--serif);letter-spacing:-.012em;opacity:0;
@@ -110,9 +110,12 @@ html[data-s="fall"] #fact{opacity:1}
 #story span.on{opacity:1;transform:none;filter:none}
 
 /* ---------- вселенная ---------- */
-#uni{position:fixed;z-index:5;left:max(6vw,calc(22px + var(--sal)));bottom:max(7vh,calc(34px + var(--sab)));
+#uni{position:fixed;z-index:5;isolation:isolate;left:max(6vw,calc(22px + var(--sal)));bottom:max(7vh,calc(34px + var(--sab)));
   width:min(36rem,calc(100vw - var(--sal) - var(--sar) - 44px));
   opacity:0;transform:translateY(14px);transition:opacity 1.6s ease,transform 1.6s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+#uni::before{content:"";position:absolute;z-index:-1;inset:-48px -66px -42px -52px;pointer-events:none;
+  background:radial-gradient(ellipse at 38% 54%,rgba(0,0,0,.88) 0%,rgba(0,0,0,.72) 42%,rgba(0,0,0,.34) 68%,rgba(0,0,0,0) 100%);
+  filter:blur(16px);opacity:.96}
 html[data-s="universe"] #uni,#uni.on{opacity:1;transform:none}
 #uni.on .row,html[data-s="universe"] .row{pointer-events:auto}
 #uni h2{margin:0 0 .3em;font:300 clamp(28px,4.2vw,56px)/1.05 var(--serif);letter-spacing:-.02em;font-variant-numeric:lining-nums}
@@ -131,6 +134,18 @@ html[data-s="universe"] #uni,#uni.on{opacity:1;transform:none}
 #toast{position:fixed;z-index:20;left:50%;bottom:max(5vh,calc(24px + var(--sab)));transform:translate(-50%,10px);padding:11px 18px;background:rgba(10,12,18,.88);border:1px solid rgba(232,237,246,.2);
   border-radius:2px;font:13.5px/1.4 var(--sans);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;max-width:calc(100vw - 40px);text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+.text-toggle{position:fixed;z-index:12;right:max(5vw,calc(16px + var(--sar)));bottom:max(4vh,calc(18px + var(--sab)));display:none;
+  padding:10px 14px;border:1px solid rgba(232,237,246,.28);border-radius:2px;background:rgba(3,5,10,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  color:var(--dim);font:12px/1 var(--sans);transition:color .2s,border-color .2s,background .2s}
+.text-toggle:hover{color:var(--photon);border-color:rgba(232,237,246,.65);background:rgba(15,18,26,.88)}
+html[data-s="fall"] .text-toggle,html[data-s="cross"] .text-toggle,html[data-s="bang"] .text-toggle,html[data-s="universe"] .text-toggle{display:block}
+html.text-hidden body > :not(#gl):not(#scroller):not(#btnText){
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:none!important
+}
+html.text-hidden #btnText{
+  display:block!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;z-index:9999;
+  background:rgba(0,0,0,.88);border-color:rgba(232,237,246,.48);color:var(--photon)
+}
 
 /* ---------- глоссарий ---------- */
 #glosBack{position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .4s}
@@ -154,32 +169,68 @@ html.nogl #gate{display:none}
 #nogl p{max-width:30em;margin:36vh 0 0;font:italic 300 clamp(19px,2.8vw,28px)/1.45 var(--serif)}
 
 @media (max-width:820px){
-  #fact{display:none}
 }
 @media (max-width:700px){
-  .tele{grid-template-columns:repeat(3,auto);column-gap:14px;row-gap:7px;top:max(3.5vh,calc(12px + var(--sat)))}
-  .tele div:nth-child(n+4){display:none}
+  #gate{padding:0 max(5vw,calc(18px + var(--sal))) max(4vh,calc(20px + var(--sab)))}
+  .pace-options{gap:6px}
+  .pace-card{min-height:82px;padding:9px 8px}
+  .pace-card b{font-size:11.5px}
+  .pace-card span{font-size:10px;line-height:1.35}
+  #uni{bottom:max(4vh,calc(20px + var(--sab)))}
+  .tele{grid-template-columns:repeat(2,max-content);column-gap:14px;row-gap:7px;top:max(3.5vh,calc(12px + var(--sat)))}
   .tele small{font-size:10.5px}
   .tele b{font-size:16.5px}
-  .ctl{gap:10px;max-width:46vw}
-  .ctl button{font-size:12px;padding:5px 1px}
+  .ctl{gap:8px;max-width:60vw}
+  .ctl button{font-size:11px;padding:5px 1px}
+  #btnSpeed{max-width:28vw;overflow:hidden;text-overflow:ellipsis}
+  .text-toggle{right:max(4vw,calc(12px + var(--sar)));bottom:max(2.5vh,calc(12px + var(--sab)));font-size:11px;padding:9px 11px}
   .rail{display:none}
   .ch{bottom:max(5vh,calc(42px + var(--sab)))}
   #tag{max-width:calc(100vw - 24px)}
 }
 @media (max-width:420px){
-  .tele{grid-template-columns:repeat(2,auto);column-gap:10px}
-  .tele div:nth-child(3){display:none}
+  .pace-options{gap:5px}
+  .pace-card{padding:8px 7px;min-height:88px}
+  .pace-card b{font-size:10.5px}
+  .pace-card span{font-size:9.5px}
+  .tele{grid-template-columns:repeat(2,max-content);column-gap:10px}
   .tele small{font-size:10px}
   .tele b{font-size:14.5px;letter-spacing:-.01em}
-  .ctl{max-width:38vw;gap:5px}
-  .ctl button{font-size:11px;padding:4px 0}
+  .ctl{max-width:60vw;gap:5px}
+  .ctl button{font-size:10px;padding:4px 0}
+  #btnSpeed{max-width:25vw}
   .ch h2{font-size:24px}
   .ch p{font-size:14px}
 }
 @media (prefers-reduced-motion:reduce){
   #gate h1,#gate p,.gate-btns,.langrow{animation:none}
   .ch,#story span{transition:opacity .6s}
+}
+/* ---------- безопасные зоны интерфейса: центр оставлен сцене ---------- */
+#gate .gate-in{max-width:min(35rem,38vw)}
+#gate p{max-width:32rem}
+.ch{left:max(5vw,calc(18px + var(--sal)));width:min(26rem,calc(100vw - var(--sal) - var(--sar) - 36px))}
+#story{inset:auto auto max(11vh,calc(76px + var(--sab))) max(5vw,calc(18px + var(--sal)));
+  display:block;width:min(30rem,34vw);padding:0;text-align:left}
+#story span{max-width:100%;text-align:left}
+#uni{left:max(5vw,calc(18px + var(--sal)));width:min(29rem,calc(100vw - var(--sal) - var(--sar) - 36px))}
+#toast{left:max(5vw,calc(18px + var(--sal)));right:auto;bottom:max(4vh,calc(22px + var(--sab)));transform:translateY(10px);
+  width:min(30rem,calc(100vw - var(--sal) - var(--sar) - 36px));max-width:none;text-align:left}
+#toast.on{transform:translateY(0)}
+@media (max-width:820px){
+  #gate .gate-in{max-width:100%}
+  #gate p{max-width:100%}
+  #story{width:calc(100vw - 36px)}
+}
+@media (max-width:700px){
+  .tele{left:max(4vw,calc(12px + var(--sal)));top:max(2.5vh,calc(10px + var(--sat)));column-gap:12px}
+  .ctl{top:max(2.5vh,calc(10px + var(--sat)));right:max(4vw,calc(12px + var(--sar)));max-width:58vw}
+  .ch{left:max(16px,calc(12px + var(--sal)));bottom:max(5vh,calc(40px + var(--sab)));width:calc(100vw - 32px)}
+  #story{left:16px;bottom:max(13vh,calc(92px + var(--sab)));width:calc(100vw - 32px);padding:0}
+  #story span{font-size:clamp(24px,6vw,38px);max-width:100%}
+  #uni{left:16px;bottom:max(4vh,calc(24px + var(--sab)));width:calc(100vw - 32px)}
+  #uni::before{inset:-28px -24px -24px;filter:blur(14px)}
+  #toast{left:16px;bottom:max(4vh,calc(24px + var(--sab)));width:calc(100vw - 32px)}
 }
 </style>
 <base target="_blank">
@@ -189,26 +240,22 @@ html.nogl #gate{display:none}
 <div id="scroller"></div>
 <div class="shade"></div>
 
-<div class="tele" id="tele" aria-hidden="true">
+<div class="tele" id="tele" aria-label="Показатели погружения">
   <div><small id="lD"></small><b id="vD">—</b></div>
   <div><small id="lV"></small><b id="vV">—</b></div>
-  <div><small id="lZ"></small><b id="vZ">—</b></div>
-  <div><small id="lTau"></small><b id="vTau">—</b></div>
-  <div><small id="lExt"></small><b id="vExt">—</b></div>
-  <div><small id="lTid"></small><b id="vTid">—</b></div>
-  <div><small id="lRate"></small><b id="vRate">—</b></div>
 </div>
 <div class="ctl">
   <button id="btnSnd" aria-pressed="true"></button>
+  <button id="btnSpeed" aria-label="Change playback pace"></button>
   <button id="btnAuto" aria-pressed="false"></button>
   <button id="btnPause" aria-pressed="false"></button>
   <button id="btnLang">RU</button>
   <button id="btnInfo"></button>
 </div>
+<button id="btnText" class="text-toggle" type="button" aria-pressed="false"></button>
 <div class="rail" aria-hidden="true"><i id="railDot"></i></div>
 
 <div id="chs"></div>
-<div id="fact"><b id="factK"></b><span id="factV"></span></div>
 <div id="story" aria-live="polite"></div>
 
 <section id="uni" aria-label="universe">
@@ -216,8 +263,7 @@ html.nogl #gate{display:none}
   <p class="sub" id="uSub"></p>
   <ul id="uList"></ul>
   <div class="row">
-    <button class="btn main" id="bNew"></button>
-    <button class="btn" id="bShare"></button>
+    <button class="btn" id="bNew"></button>
     <button class="btn" id="bAgain"></button>
   </div>
   <p class="hint" id="uHint"></p>
@@ -230,6 +276,14 @@ html.nogl #gate{display:none}
   <div class="gate-in">
     <h1 id="gateTitle"></h1>
     <p id="gateSub"></p>
+    <section class="pace-picker" aria-label="playback pace">
+      <div class="pace-title" id="paceTitle"></div>
+      <div class="pace-options">
+        <button class="pace-card" type="button" data-speed="fast" aria-pressed="false"><b id="paceFastName"></b><span id="paceFastDesc"></span></button>
+        <button class="pace-card" type="button" data-speed="normal" aria-pressed="true"><b id="paceNormalName"></b><span id="paceNormalDesc"></span></button>
+        <button class="pace-card" type="button" data-speed="slow" aria-pressed="false"><b id="paceSlowName"></b><span id="paceSlowDesc"></span></button>
+      </div>
+    </section>
     <div class="gate-btns">
       <button class="btn main" id="goSound"></button>
       <button class="btn" id="goMute"></button>
@@ -239,7 +293,6 @@ html.nogl #gate{display:none}
       <button data-lang="en">English</button>
       <button data-lang="zh">中文</button>
     </div>
-    <button class="skip" id="skip" hidden></button>
   </div>
 </div>
 
@@ -252,7 +305,7 @@ html.nogl #gate{display:none}
 </aside>
 
 <div id="nogl"><p id="noglP"></p></div>
-<noscript><div style="position:fixed;inset:0;z-index:99;background:#000;color:#e8edf6;display:grid;place-items:center;font:italic 24px Georgia,serif;text-align:center;padding:10vw">JavaScript is required.</div></noscript>
+<noscript><div style="position:fixed;inset:0;z-index:99;background:#000;color:#e8edf6;display:grid;place-items:center;font:italic 24px Georgia,serif;text-align:center;padding:10vw">Для работы визуализации требуется включённый JavaScript.</div></noscript>
 
 <script>
 'use strict';
@@ -300,279 +353,246 @@ let nf = new Intl.NumberFormat(LOCALE[LANG]);
 const I18N = {
 ru: {
   gateTitle: 'Горизонт событий',
-  gateSub: 'Надень наушники и листай медленно. Каждый пиксель — луч света, который прямо сейчас считает твоя видеокарта.',
-  enter: 'Войти', enterMute: 'Без звука',
-  skip: 'Сразу к вселенной, которую тебе прислали',
-  sndOn: 'Звук: вкл', sndOff: 'Звук: выкл',
-  auto: 'Автопилот', autoOn: 'Автопилот: вкл',
-  pause: 'Пауза', resume: 'Продолжить', info: 'Инфо', close: 'Закрыть',
-  glosT: 'Глоссарий',
-  glosL: 'Короткие объяснения для тех, кто хочет понимать, что именно тут симулируется. Всё считается по уравнениям общей теории относительности, без картинок и видео.',
+  gateSub: 'Посмотрите, как меняется вид чёрной дыры по мере приближения. Свет огибает её, раскалённый газ образует яркое кольцо, а время рядом с сильной гравитацией течёт иначе. Прокрутка управляет вашим движением. Для полного впечатления можно включить звук.',
+  paceTitle: 'Выберите темп погружения',
+  paceLabel: 'Темп: ',
+  paceModes: {
+    fast: { name: 'Краткий обзор', desc: 'Прежний темп. Основные этапы без долгих остановок.' },
+    normal: { name: 'Спокойное путешествие', desc: 'Примерно в полтора раза медленнее прежнего. Больше времени на чтение и наблюдение.' },
+    slow: { name: 'Подробное исследование', desc: 'Примерно в 2,25 раза медленнее прежнего. Можно рассмотреть сцены и прочитать все пояснения.' }
+  },
+  textHide: 'Скрыть интерфейс', textShow: 'Вернуть интерфейс',
+  enter: 'Начать наблюдение', enterMute: 'Начать без звука',
+  sndOn: 'Звук: включён', sndOff: 'Звук: выключен',
+  auto: 'Автопрокрутка', autoOn: 'Автопрокрутка: включена',
+  pause: 'Пауза', resume: 'Продолжить', info: 'Как это работает', close: 'Закрыть',
+  glosT: 'Простыми словами',
+  glosL: 'Здесь объясняется, почему свет огибает чёрную дыру, откуда берётся яркий диск и почему рядом с сильной гравитацией меняется ход времени. Это компьютерная модель, а не фотография настоящего космического объекта.',
   glos: [
-    ['Горизонт событий', 'Граница невозврата: изнутри неё не выходит ни свет, ни информация. Пересечь можно только в одну сторону. Для этой дыры его радиус — около 30 млрд км, двести астрономических единиц.'],
-    ['Радиус Шварцшильда', 'Радиус горизонта для не вращающейся незаряженной дыры: r = 2GM/c². Масса здесь — десять миллиардов масс Солнца, как у сверхмассивной дыры M87*.'],
-    ['Аккреционный диск', 'Газ, который ещё не упал, но уже не может улететь. Трение разогревает его до миллионов кельвинов. Симулируется по профилю Пейджа–Торна: яркость и температура падают от внутреннего края наружу.'],
-    ['ISCO', 'Последняя устойчивая круговая орбита: 3 радиуса Шварцшильда (6GM/c²). Ближе крутиться уже нельзя — остаётся только падать. Именно здесь внутренний край диска.'],
-    ['Фотонная сфера', 'Орбита на полутора радиусах Шварцшильда, где фотон может двигаться по кругу. Неустойчива: малейший толчок — и он либо упадёт, либо улетит. Отсюда тонкое фотонное кольцо вокруг тени.'],
-    ['Гравитационное линзирование', 'Масса искривляет пространство-время, и свет идёт по геодезическим — прямым линиям по кривой геометрии. Поэтому звёзды позади дыры видны у её края, а одну и ту же звезду можно увидеть дважды.'],
-    ['Эффект Допплера', 'Излучение со стороны, что мчится к наблюдателю, сжимается в голубой и усиливается в десятки раз; уходящее растягивается и тускнеет. Поэтому одна сторона диска ярче другой.'],
-    ['Гравитационное красное смещение', 'Свет, выбираясь из гравитационного колодца, теряет энергию. Чем ближе горизонт, тем медленнее для внешнего мира идут часы, а уходящий свет краснеет вплоть до инфракрасного.'],
-    ['Спагеттификация', 'Разрыв приливными силами: части тела, что ближе к центру, притягиваются сильнее. У горизонта этой дыры это ещё ничтожно, но к сингулярности неизбежно.'],
-    ['Излучение Хокинга', 'Квантовые флуктуации у горизонта заставляют дыру медленно испаряться. Чем меньше дыра — тем горячее. Эта слишком велика: она холоднее реликтового фона и растёт, а не тает.'],
-    ['Сингулярность', 'По уравнениям Эйнштейна дальше горизонта кривизна пространства-времени растёт безгранично. Современная физика здесь молчит — нужна квантовая теория гравитации.'],
-    ['Собственное время', 'Время, измеренное твоими часами вдоль твоей траектории. Отсюда — до горизонта — у тебя уйдёт около двух часов, хотя снаружи пройдут вечности.']
+    ['Чёрная дыра', 'Область пространства, где гравитация настолько сильна, что выбраться наружу не может даже свет. Мы не видим саму дыру — мы замечаем, как она влияет на свет и окружающее вещество.'],
+    ['Горизонт событий', 'Воображаемая граница вокруг чёрной дыры. Всё, что пересекло её внутрь, уже не сможет отправить сигнал обратно. Это и есть точка невозврата.'],
+    ['Радиус Шварцшильда', 'Радиус горизонта у простой модели чёрной дыры без вращения и электрического заряда. Чем больше масса чёрной дыры, тем больше этот радиус.'],
+    ['Аккреционный диск', 'Газ и пыль, которые вращаются вокруг чёрной дыры. Частицы сталкиваются, трутся друг о друга и нагреваются — поэтому диск может светиться очень ярко.'],
+    ['Последняя устойчивая орбита', 'Самая близкая к чёрной дыре орбита, на которой вещество ещё может двигаться по кругу устойчиво. Дальше оно начинает стремительно падать внутрь.'],
+    ['Фотонная сфера', 'Область, где свет может двигаться по круговой траектории вокруг чёрной дыры. Такие орбиты очень неустойчивы: малейшее отклонение меняет путь луча.'],
+    ['Гравитационное линзирование', 'Гравитация искривляет путь света. Поэтому мы можем увидеть свет от объектов, которые находятся за чёрной дырой: лучи огибают её и приходят к наблюдателю.'],
+    ['Эффект Допплера', 'Когда источник света движется, его свет меняет цвет и яркость для наблюдателя. Поэтому одна сторона быстро вращающегося диска может выглядеть ярче другой.'],
+    ['Красное смещение', 'Выбираясь из сильного гравитационного поля, свет теряет энергию. Для далёкого наблюдателя его частота становится ниже — свет смещается в красную сторону спектра.'],
+    ['Приливные силы', 'Гравитация притягивает ближнюю к чёрной дыре часть тела сильнее, чем дальнюю. Разница может растянуть объект — этот процесс иногда называют «спагеттификацией».'],
+    ['Излучение Хокинга', 'Согласно теории, из-за квантовых эффектов чёрные дыры могут очень медленно терять массу. Для больших чёрных дыр этот процесс настолько слаб, что пока не наблюдался напрямую.'],
+    ['Сингулярность', 'Так называют область, где классические уравнения предсказывают бесконечную плотность и сильнейшую кривизну пространства-времени. Что происходит там на самом деле, современная физика пока не знает.']
   ],
-  lD: 'до горизонта', lV: 'скорость падения', lZ: 'красное смещение z', lTau: 'твоё собственное время', lExt: 'снаружи прошло', lTid: 'приливные силы', lRate: 'время замедлено в',
+  lD: 'До горизонта', lV: 'Скорость падения',
   ch: [
-    ['Это чёрная дыра.', 'Масса — десять миллиардов масс Солнца: сверхмассивный гигант в центре пустой галактики, как M87*. Листай вниз, чтобы упасть. Медленно: спешить некуда.'],
-    ['Каждый пиксель — луч света.', 'Твоя видеокарта прямо сейчас прогоняет лучи назад от экрана, интегрируя уравнение геодезических в метрике Шварцшильда. Картинок здесь нет — только математика и небо.'],
-    ['Свет огибает дыру.', 'Кольцо вокруг тени — диск и звёзды, что лежат позади неё. Их свет добрался до тебя в обход по кривизне пространства-времени. Это сильное гравитационное линзирование.'],
-    ['Одна сторона диска ярче.', 'Газ на внутренней кромке крутится почти со скоростью света. Сторона, что мчится к тебе, сжата в голубой блик, уходящая растянута в тусклый закат. Это эффект Допплера.'],
-    ['Свет ходит по кругу.', 'В полутора радиусах от центра пространство настолько искривлено, что фотон может уйти на замкнутую орбиту. Фотонная сфера: посмотри вперёд — увидишь собственный затылок.'],
-    ['Диск — это падение.', 'Внутренний край — орбита ISCO, последняя устойчивая круговая. Дальше газу остаётся только падать: тысячи градусов у края, миллионы ближе к горизонту. Здесь светит трение, а не термояд.'],
-    ['Корона и рентген.', 'Над диском — раскалённая корона из плазмы, миллионы кельвинов. Она испускает рентген, и часть этих лучей, огнувшись вокруг дыры, долетает до наблюдателя — вторичное излучение.'],
-    ['Время растягивается.', 'Чем ближе горизонт, тем медленнее для внешнего мира идут твои часы. Свет, уходящий от тебя, теряет энергию и краснеет. Для тебя ничего не меняется — но издалека ты замираешь.'],
-    ['Ты ничего не почувствуешь.', 'У сверхмассивной дыры приливные силы на горизонте ничтожны: разница гравитации между головой и ногами — меньше миллионной доли g. Черту пересекаешь без толчка — не зная, что уже поздно.'],
-    ['Излучение Хокинга.', 'Квантовые эффекты у горизонта позволяют дыре медленно испаряться. Время полного испарания этой — порядка 10⁹⁷ лет, и она холоднее реликтового фона. С безопасной орбиты ты всё же увидишь себя замершим.'],
-    ['Эйнштейновское кольцо.', 'Вся Вселенная — все галактики и светила неба — уже сжата в крошечный голубой овал. Это твой последний взгляд назад, и через доли секунды он исчезнет.'],
-    ['Оглянись.', 'Свет со всех сторон неба собирается в одно пятно за твоей спиной. Всё, что было, — в одном кадре. Эффект «вселенная в точку» предсказан расчётами геодезических.'],
-    ['Горизонт событий.', 'Точка невозврата. Отсюда не выходит даже свет, и никакое событие внутри уже не может повлиять на внешний мир. Причинность кончается здесь.'],
-    ['Спагеттификация.', 'По уравнениям Эйнштейна всё сходится в одну точку. Ближе к ней приливные силы начнут тянуть тебя в спагетти — сначала медленно, потом неудержимо. Физика предсказывает это уверенно.'],
-    ['Дальше — сингулярность.', 'Где кривизна пространства-времени бесконечна, физика молчит: нужна квантовая теория гравитации. Прямо по курсу — то, чего никто не видел. А если там не конец?']
+    ['Перед нами чёрная дыра', 'Это сверхмассивная чёрная дыра — объект с массой в миллиарды раз больше солнечной. Саму дыру увидеть нельзя, но можно наблюдать, как она меняет путь света и движение горячего газа вокруг себя.'],
+    ['Как появляется это изображение', 'Компьютер рассчитывает путь света, который попадает к наблюдателю. Рядом с чёрной дырой пространство искривлено, поэтому лучи идут не по прямым линиям — именно это мы и видим на экране.'],
+    ['Свет огибает чёрную дыру', 'Гравитация может искривить путь света так сильно, что нам становятся видны объекты, расположенные за чёрной дырой. Их изображение растягивается в дуги и кольца.'],
+    ['Почему диск светится неравномерно', 'Газ в диске вращается с огромной скоростью. Свет от той стороны, которая движется к наблюдателю, выглядит ярче; свет от противоположной стороны — слабее.'],
+    ['Кольцо из света', 'Рядом с чёрной дырой есть область, где свет может сделать несколько оборотов вокруг неё. Орбиты здесь неустойчивы, но часть лучей задерживается рядом и создаёт тонкое светящееся кольцо.'],
+    ['Из чего состоит яркий диск', 'Это газ и пыль, которые вращаются вокруг чёрной дыры. Вещество постепенно приближается к центру, сталкивается и нагревается. Поэтому диск может светиться ярче окружающих звёзд.'],
+    ['Горячая область над диском', 'Вокруг некоторых чёрных дыр находится очень горячий газ — плазма. Она может испускать рентгеновское излучение, которое помогает учёным изучать такие объекты.'],
+    ['Рядом с чёрной дырой меняется время', 'Сильная гравитация влияет не только на свет, но и на ход времени. Часы рядом с чёрной дырой идут иначе по сравнению с часами далеко от неё.'],
+    ['Что сделает гравитация с телом', 'Гравитация сильнее тянет ту часть тела, которая ближе к центру. Разница в притяжении растёт по мере падения и может вытянуть предмет в длинную тонкую форму.'],
+    ['Может ли чёрная дыра исчезнуть?', 'Теория предсказывает, что чёрные дыры могут очень медленно испаряться — терять энергию и массу. Для сверхмассивных объектов это занимает невероятно долгое время.'],
+    ['Кольцо Эйнштейна', 'Когда свет сильно искривляется, изображение далёкого источника может превратиться в дугу или почти замкнутое кольцо. Форма зависит от расположения источника, чёрной дыры и наблюдателя.'],
+    ['Небо меняет форму', 'По мере приближения меняется направление, с которого свет приходит к наблюдателю. Поэтому знакомое звёздное небо постепенно искажается и собирается в необычные световые области.'],
+    ['Точка невозврата', 'Горизонт событий — граница, после которой ничто не может передать сообщение наружу. Даже свет не способен выбраться изнутри.'],
+    ['Приливные силы становятся сильнее', 'Чем ближе к центру, тем заметнее разница в притяжении разных частей объекта. Вещество растягивается вдоль направления падения и сжимается по бокам.'],
+    ['Что находится в центре?', 'В классической теории в центре чёрной дыры возникает сингулярность. Но эта теория не может полностью объяснить, что там происходит. Для ответа учёным нужна теория, объединяющая гравитацию и квантовую физику.']
   ],
-  xs: ['Ты пересёк горизонт.', 'Тишина.', 'Физика здесь заканчивается.<br>Что дальше — не знает никто.', 'А если там не конец?'],
-  factK: 'Знаешь ли ты',
-  facts: [
-    'Если бы эту дыру заменили Солнцем, планеты орбитировали бы точно так же — на горизонте гравитация той же силы, что на поверхности любого тела своего радиуса.',
-    'Свету на обход вокруг горизонта хватает бесконечного времени координатного — но конечного собственного. Фотонное кольцо — след почти застрявших лучей.',
-    'Международная команда EHT в 2019 году сфотографировала тень чёрной дыры в M87 — она совпала с предсказанием Эйнштейна с точностью до размытия.',
-    'Часы на GPS-спутниках идут быстрее наземных на 38 мкс в сутки: без поправок ОТО навигация «поплыла» бы на километры за день.',
-    'Падение отсюда до горизонта займёт у тебя около двух часов собственного времени — а для внешнего мира пройдут вечности.',
-    'Диск вращается: внутренние витвы совершают оборот за часы, внешние — за месяцы. В этом пульсаре времени и рождается мерцание.',
-    '«Интерстеллар» показал дыру по уравнениям Кипа Торна — студия впервые в истории опубликовала научные статьи благодаря фильму.',
-    'Если упасть в дыру, ради которой ты весишь столько же — ты переживёшь горизонт, прежде чем спагеттификация. Размер спасает.',
-    'Сингулярность скрыта от наблюдателей вселенной — по гипотезе «центрированности» причинных устройств. Космос цензурирует себя.',
-    'Хокинг почти получил Нобеля за излучение — но оно пока не обнаружено напрямую: слишком тусклое на фоне космоса.',
-    'Тень чёрной дыры всегда круглая — даже у вращающейся дыры силуэт остаётся почти идеальной окружностью.',
-    'Время у горизонта замедлено так, что, глядя снаружи, ты видел бы вечность падения за секунды своих часов.'
-  ],
-  uniH: 'Вселенная ', uniSubs: ['Она родилась только что, и ты первый, кто на неё смотрит.', 'Ещё секунду назад здесь была одна точка.'],
-  gal: 'Главная галактика: ', arms: ', рукавов: ', pal: 'Палитра: ', age: '. Возраст: ', mrd: ' млрд лет',
-  stars: 'Показано ', stars2: ' звёзд из примерно двухсот миллиардов. Остальные не влезли в видеопамять',
-  life: 'Шанс жизни: ', life2: '%. Это число я придумал, но звучит убедительно',
-  bNew: 'Родить другую', bShare: 'Скопировать ссылку', bAgain: 'Упасть снова',
-  uHint: 'Тяни, чтобы вращать. Колесо или щипок меняют масштаб. Нажми на звезду.',
-  cls: 'Класс ', surf: ', поверхность около ', kelv: ' К',
-  dist2: 'От центра галактики: ', ly: ' св. лет',
-  noPlanets: 'Планет нет. Только свет', planets: 'Планет: ', noLife: '. Жизнь пока не найдена',
-  lum: 'Светимость: ', suns: ' масс Солнца', hz: 'Зона обитаемости: ', hzY: 'планета в ней есть', hzN: 'пусто',
-  shareOk: 'Ссылка скопирована. По ней откроется именно эта вселенная.',
+  xs: ['Горизонт событий пройден.', 'Изнутри уже нельзя отправить сигнал наружу.', 'Здесь привычное описание физики достигает предела.<br>Что происходит дальше — пока неизвестно.', 'Чтобы понять, что скрывает центр, нужна новая физика.'],
+  uniH: 'Новая галактика ', uniSubs: ['Перед вами компьютерная модель галактики: в ней можно рассмотреть центральную область, звёздные рукава и далёкие звёзды.', 'Каждый запуск создаёт новую модель с другим расположением звёзд. Это не карта реальной галактики, а наглядная компьютерная визуализация.'],
+  morph: 'Форма галактики: ', arms: ', число рукавов: ', pal: 'Цвета: ',
+  stars: 'Точек-звёзд в модели: ', stars2: '. Это компьютерная модель, а не список настоящих звёзд.',
+  seedLabel: 'Код модели: ',
+  bNew: 'Создать другую галактику', bAgain: 'Повторить погружение',
+  uHint: 'Перетаскивайте изображение, чтобы вращать галактику. Используйте колесо мыши или жест двумя пальцами, чтобы приблизить или отдалить её. Нажмите на звезду, чтобы узнать о ней больше.',
+  cls: 'Тип звезды: ', surf: ', температура поверхности около ', kelv: ' K',
+  dist2: 'Условное расстояние от центра: ', ly: ' св. лет',
+  noPlanets: 'Планетная система не задана в этой модели', planets: 'Модельные планеты: ', noLife: '. Биологические параметры не моделируются',
+  lum: 'Относительная светимость: ', suns: ' от солнечной', hz: 'Обитаемая зона модели: ', hzY: 'в зоне находится орбита планеты', hzN: 'планетных орбит в зоне нет',
   toasts: {
-    autoOn: 'Автопилот включён. Любое движение колеса его выключит.',
-    paused: 'Пауза. Нажми P, чтобы продолжить.', cont: 'Продолжаем.',
-    help: 'Пробел: автопилот. P: пауза. I: глоссарий. M: звук. L: язык. Тяни мышью, чтобы осмотреться.',
-    quasar: 'Режим квазара. Так диск мог бы выглядеть, будь он горячее.',
-    quasarOff: 'Режим квазара выключен.',
-    noSnd: 'Этот браузер не умеет в звук',
+    autoOn: 'Автопрокрутка включена. Любое ручное перемещение отключит её.',
+    paused: 'Воспроизведение приостановлено. Нажмите P, чтобы продолжить.', cont: 'Воспроизведение продолжено.',
+    help: 'Пробел — автопрокрутка. P — пауза. I — пояснения. T — скрыть или показать текст. M — звук. L — язык. Перемещайте указатель, чтобы осмотреть сцену.',
+    quasar: 'Демонстрационный режим повышенной яркости аккреционного диска включён.',
+    quasarOff: 'Демонстрационный режим повышенной яркости выключен.',
+    noSnd: 'В этом браузере звуковое сопровождение недоступно.',
     nosel: ''
   },
-  pauseHint: 'Пауза',
-  story: 0,
-  gone: 'Вернись. Снаружи прошли годы…',
+  pauseHint: 'Пауза', story: 0,
+  gone: 'Вкладка неактивна. Воспроизведение будет возобновлено при возвращении.',
   types: { spiral: 'спиральная', barred: 'спиральная с перемычкой', ring: 'кольцевая', elliptical: 'эллиптическая' },
-  namesA: ['Ал', 'Бе', 'Ве', 'Га', 'Де', 'Зе', 'Ка', 'Ли', 'Мо', 'На', 'Ор', 'Пе', 'Ра', 'Си', 'Та', 'Ур', 'Фа', 'Хе', 'Це', 'Эл', 'Юн', 'Ян'],
-  namesB: ['дор', 'кса', 'лон', 'мис', 'нея', 'рин', 'сар', 'тал', 'вега', 'зон', 'мир', 'тис', 'ура', 'фен'],
+  namesA: ['Аль', 'Бет', 'Гам', 'Дел', 'Эпс', 'Зет', 'Эта', 'Тет', 'Йот', 'Кап', 'Лам', 'Мю', 'Ню', 'Кси', 'Оми', 'Пи', 'Ро', 'Сиг', 'Тау', 'Фи', 'Хи', 'Пси'],
+  namesB: ['тара', 'рион', 'сена', 'меда', 'лора', 'ника', 'цета', 'мира', 'вега', 'дара', 'тона', 'рия'],
   starName: null,
   glosClose: 'Закрыть',
-  nogl: 'Этой странице нужен WebGL 2. Открой её в свежем Chrome, Firefox, Edge или Safari, и там будет настоящая чёрная дыра.',
-  tide: ' м/с²', per2m: 'на 2 метра роста',
+  nogl: 'Для работы визуализации требуется поддержка WebGL 2. Откройте страницу в актуальной версии браузера с поддержкой аппаратного ускорения графики.',
   lng: 'Язык',
-  crossHUD: ['0', '∞', '100 % c'],
-  uniH2: 'Вселенная '
+  crossHUD: ['0', '≈ c'],
+  uniH2: 'Галактика №'
 },
 en: {
   gateTitle: 'Event Horizon',
-  gateSub: 'Put on headphones and scroll slowly. Every pixel is a ray of light your GPU is tracing right now.',
-  enter: 'Enter', enterMute: 'Enter muted',
-  skip: 'Skip straight to the universe you were sent',
+  gateSub: 'Watch how a black hole changes as you approach it. Light bends around it, hot gas forms a bright ring, and time passes differently in strong gravity. Scroll to move through the scene. Turn on the sound for the full experience.',
+  paceTitle: 'Choose the pace of your journey',
+  paceLabel: 'Pace: ',
+  paceModes: {
+    fast: { name: 'Quick overview', desc: 'The original pace. See the main stages without long pauses.' },
+    normal: { name: 'Relaxed journey', desc: 'About 1.5 times slower than before. More time to read and look around.' },
+    slow: { name: 'Deep exploration', desc: 'About 2.25 times slower than before. Take in every scene and read all the explanations.' }
+  },
+  textHide: 'Hide interface', textShow: 'Show interface',
+  enter: 'Begin observation', enterMute: 'Begin without sound',
   sndOn: 'Sound: on', sndOff: 'Sound: off',
-  auto: 'Autopilot', autoOn: 'Autopilot: on',
-  pause: 'Pause', resume: 'Resume', info: 'Info', close: 'Close',
-  glosT: 'Glossary',
-  glosL: 'Brief explanations for those who want to know what is actually being simulated. Everything is computed from the equations of general relativity — no images, no video.',
+  auto: 'Auto-scroll', autoOn: 'Auto-scroll: on',
+  pause: 'Pause', resume: 'Resume', info: 'How it works', close: 'Close',
+  glosT: 'In simple terms',
+  glosL: 'Learn why light bends around a black hole, where the bright disk comes from and why time behaves differently in strong gravity. This is a computer model, not a photograph of a real object in space.',
   glos: [
-    ['Event horizon', 'The point of no return: neither light nor information escapes from inside. Crossing is one-way only. For this black hole its radius is about 30 billion km — two hundred astronomical units.'],
-    ['Schwarzschild radius', 'The horizon radius of a non-rotating, uncharged black hole: r = 2GM/c². The mass here is ten billion suns — like the supermassive black hole M87*.'],
-    ['Accretion disk', 'Gas that has not fallen in yet but can no longer escape. Friction heats it to millions of kelvin. Simulated with a Page–Thorne profile: brightness and temperature fall from the inner edge outward.'],
-    ['ISCO', 'The innermost stable circular orbit: 3 Schwarzschild radii (6GM/c²). Closer in, you simply cannot orbit — only fall. This is where the disk ends.'],
-    ['Photon sphere', 'At 1.5 Schwarzschild radii, spacetime is so curved that a photon can orbit in a circle. Unstable: the slightest nudge and it either falls in or escapes. It paints the thin photon ring around the shadow.'],
-    ['Gravitational lensing', 'Mass warps spacetime, and light follows geodesics — straight lines through curved geometry. That is why stars behind the hole appear at its edge, and why you can see the same star twice.'],
-    ['Doppler effect', 'Emission from the side rushing toward you is blueshifted and boosted tens of times; the receding side is redshifted and dim. Hence one side of the disk outshines the other.'],
-    ['Gravitational redshift', 'Light climbing out of a gravitational well loses energy. The closer to the horizon, the slower your clock runs for the outside world — and the redder your departing light, down to infrared.'],
-    ['Spaghettification', 'Tearing by tidal forces: parts of your body closer to the center are pulled harder. At this hole\'s horizon it is still negligible — but near the singularity it is inevitable.'],
-    ['Hawking radiation', 'Quantum fluctuations at the horizon make the hole slowly evaporate. Smaller holes are hotter. This one is far too big: colder than the cosmic microwave background, it grows rather than shrinks.'],
-    ['Singularity', 'Beyond the horizon, Einstein\'s equations say curvature grows without bound. Modern physics has nothing to say here — a quantum theory of gravity is needed.'],
-    ['Proper time', 'Time measured by your own clock along your trajectory. From here to the horizon takes about two hours of your time — while eons pass outside.']
+    ['Black hole', 'A region of space where gravity is so strong that even light cannot escape. We cannot see the hole itself, but we can see how it affects light and nearby matter.'],
+    ['Event horizon', 'The boundary around a black hole. Once something crosses inward, it can no longer send a signal back out. It is the point of no return.'],
+    ['Schwarzschild radius', 'The horizon radius for a simple black-hole model with no rotation or electric charge. The greater the mass, the larger this radius.'],
+    ['Accretion disk', 'Gas and dust orbiting a black hole. Collisions and friction heat the material, so the disk can shine very brightly.'],
+    ['Innermost stable orbit', 'The closest orbit where matter can still travel in a stable circle. Farther in, it can no longer remain in a stable orbit and begins to fall inward.'],
+    ['Photon sphere', 'A region where light can travel around a black hole in a circular path. These orbits are unstable, so even a small change can send a ray in a different direction.'],
+    ['Gravitational lensing', 'Gravity bends the path of light. This can let us see light from objects behind a black hole: their light curves around it before reaching us.'],
+    ['Doppler effect', 'The motion of a light source changes the colour and brightness we observe. This is why one side of a fast-spinning disk can look brighter than the other.'],
+    ['Gravitational redshift', 'Light loses energy as it escapes strong gravity. To a distant observer, its frequency becomes lower and its colour shifts toward red.'],
+    ['Tidal forces', 'Gravity pulls more strongly on the side of an object that is closer to a black hole. This difference can stretch the object — a process sometimes called spaghettification.'],
+    ['Hawking radiation', 'Theory predicts that quantum effects can make black holes lose mass very slowly. For large black holes, the effect is so weak that it has not been directly observed.'],
+    ['Singularity', 'The name given to a region where classical equations predict unbounded density and spacetime curvature. Current physics cannot yet tell us exactly what happens there.']
   ],
-  lD: 'to the horizon', lV: 'fall speed', lZ: 'redshift z', lTau: 'your proper time', lExt: 'elapsed outside', lTid: 'tidal force', lRate: 'time slowed ×',
+  lD: 'To the horizon', lV: 'Fall speed',
   ch: [
-    ['This is a black hole.', 'Ten billion solar masses: a supermassive giant at the heart of an empty galaxy, like M87*. Scroll down to fall in. Slowly — there is no hurry.'],
-    ['Every pixel is a ray of light.', 'Your GPU is right now tracing rays backward from the screen, integrating the geodesic equation in the Schwarzschild metric. No pictures here — only math and sky.'],
-    ['Light bends around it.', 'The ring around the shadow is the disk and stars lying behind it. Their light reached you the long way, along the curvature of spacetime. This is strong gravitational lensing.'],
-    ['One side of the disk is brighter.', 'Gas at the inner rim orbits at nearly light speed. The side rushing toward you is squeezed into a blue blaze; the receding side stretches into a dim sunset. The Doppler effect.'],
-    ['Light goes in circles.', 'At 1.5 Schwarzschild radii, space is so warped that a photon can enter a closed orbit — the photon sphere. Look ahead and you would see the back of your own head.'],
-    ['The disk is a fall.', 'The inner edge is ISCO, the last stable circular orbit. Beyond it gas can only plunge: thousands of degrees at the rim, millions nearer the horizon. It shines from friction, not fusion.'],
-    ['Corona and X-rays.', 'Above the disk sits a corona of plasma at millions of kelvin. It emits X-rays, some of which bend around the hole and reach you — the disk\'s own light, returned.'],
-    ['Time stretches.', 'The closer to the horizon, the slower your clock runs for the outside world. Light leaving you loses energy and reddens. For you nothing changes — but from afar you freeze.'],
-    ['You would feel nothing.', 'For a supermassive hole, tidal forces at the horizon are negligible: the gravity difference across your body is less than a millionth of g. You cross without a jolt — never knowing it is too late.'],
-    ['Hawking radiation.', 'Quantum effects at the horizon let the hole evaporate, slowly. For this one, evaporation takes some 10⁹⁷ years, and it is colder than the cosmic background. From a safe orbit you would still see yourself frozen.'],
-    ['Einstein ring.', 'The whole universe — every galaxy, every star — is already squeezed into a tiny blue oval. Your last look back, gone in fractions of a second.'],
-    ['Look back.', 'Light from every direction gathers into a single spot behind you. Everything that ever was — in one frame.'],
-    ['Event horizon.', 'The point of no return. Not even light escapes; no event inside can ever affect the outside world again. Causality ends here.'],
-    ['Spaghettification.', 'Einstein\'s equations converge everything to a single point. Closer in, tides begin stretching you into spaghetti — first gently, then unstoppably. Physics is confident about this part.'],
-    ['Beyond — the singularity.', 'Where spacetime curvature becomes infinite, physics falls silent: a quantum theory of gravity is needed. Dead ahead — something no one has ever seen. What if it is not the end?']
+    ['A black hole', 'This is a supermassive black hole, with a mass billions of times greater than the Sun. We cannot see the hole itself, but we can see how it changes the paths of light and the motion of hot gas around it.'],
+    ['How this image is made', 'The computer calculates the paths of light reaching the observer. Near a black hole, spacetime is curved, so light does not travel in straight lines. That is what you see on the screen.'],
+    ['Light bends around the black hole', 'Gravity can bend light so strongly that we can see objects located behind the black hole. Their images may stretch into arcs and rings.'],
+    ['Why the disk is brighter on one side', 'Gas in the disk moves at enormous speed. Light from the side moving toward the observer appears brighter; light from the opposite side appears dimmer.'],
+    ['A ring made of light', 'There is a region near a black hole where light can travel around it more than once. These orbits are unstable, but some rays linger nearby and create a thin bright ring.'],
+    ['What makes the bright disk?', 'The disk is made of gas and dust orbiting the black hole. The material moves inward, collides and heats up. That is why the disk can shine brighter than the surrounding stars.'],
+    ['A hot region above the disk', 'Some black holes are surrounded by extremely hot gas called plasma. It can produce X-rays that help scientists study these objects.'],
+    ['Gravity changes the passage of time', 'Strong gravity affects more than light: it also changes how time passes. Clocks near a black hole run differently from clocks far away.'],
+    ['What gravity would do to an object', 'Gravity pulls more strongly on the part of an object that is closer to the centre. This difference grows during the fall and can stretch the object into a long, thin shape.'],
+    ['Can a black hole disappear?', 'Theory predicts that black holes can slowly evaporate, losing energy and mass. For supermassive black holes, this takes an unimaginably long time.'],
+    ['An Einstein ring', 'When light is strongly bent, the image of a distant source can become an arc or almost complete ring. Its shape depends on the positions of the source, the black hole and the observer.'],
+    ['The sky changes shape', 'As the observer moves closer, the directions from which light arrives change. The familiar star field becomes distorted and gathers into unusual bright regions.'],
+    ['The point of no return', 'The event horizon is the boundary beyond which no message can get out. Not even light can escape from inside it.'],
+    ['Tidal forces grow stronger', 'Closer to the centre, the difference in gravity across an object becomes more pronounced. Matter stretches along the direction of the fall and compresses from the sides.'],
+    ['What is at the centre?', 'In classical theory, a singularity appears at the centre of a black hole. But this theory cannot fully explain what happens there. Scientists need a theory that brings gravity and quantum physics together.']
   ],
-  xs: ['You crossed the horizon.', 'Silence.', 'Physics ends here.<br>Nobody knows what comes next.', 'What if it is not the end?'],
-  factK: 'Did you know',
-  facts: [
-    'If this hole replaced the Sun, the planets would orbit exactly as they do now — at the horizon, gravity equals that of any body of the same radius.',
-    'Light can circle the horizon forever in coordinate time — yet in finite proper time. The photon ring is the trail of nearly trapped rays.',
-    'In 2019 the Event Horizon Telescope photographed the shadow of the black hole in M87 — matching Einstein\'s prediction within the blur.',
-    'GPS satellite clocks run 38 microseconds fast per day; without relativity corrections, navigation would drift kilometres daily.',
-    'Falling from here to the horizon takes about two hours of your proper time — while eons pass for the outside universe.',
-    'The disk rotates: inner turns orbit in hours, outer ones in months. That layered pulsar of time is what flickers.',
-    'Interstellar showed a black hole built from Kip Thorne\'s equations — the first film ever to spawn scientific papers.',
-    'If you fell into a hole with your weight\'s radius, you would survive the horizon before spaghettification. Size saves.',
-    'The singularity is hidden from the universe — cosmic censorship, some call it. The cosmos censors itself.',
-    'Hawking almost won a Nobel for his radiation — but it has never been seen directly: too faint against the sky.',
-    'A black hole\'s shadow is always round — even for a spinning hole the silhouette stays nearly a perfect circle.',
-    'Time at the horizon is so slowed that an outside watcher would see your eternal fall within seconds of their own.'
-  ],
-  uniH: 'Universe ', uniSubs: ['It was born just now, and you are the first to look at it.', 'A second ago there was only a single point here.'],
-  gal: 'Main galaxy: ', arms: ', arms: ', pal: 'Palette: ', age: '. Age: ', mrd: ' billion years',
-  stars: 'Showing ', stars2: ' stars out of roughly two hundred billion. The rest did not fit in video memory',
-  life: 'Chance of life: ', life2: '%. I made this number up, but it sounds convincing',
-  bNew: 'Generate another', bShare: 'Copy link', bAgain: 'Fall again',
-  uHint: 'Drag to rotate. Wheel or pinch to zoom. Tap a star.',
-  cls: 'Class ', surf: ', surface about ', kelv: ' K',
-  dist2: 'From galactic center: ', ly: ' light-years',
-  noPlanets: 'No planets. Just light', planets: 'Planets: ', noLife: '. No life found yet',
-  lum: 'Luminosity: ', suns: ' solar masses', hz: 'Habitable zone: ', hzY: 'a planet sits in it', hzN: 'empty',
-  shareOk: 'Link copied. It opens exactly this universe.',
+  xs: ['The event horizon has been crossed.', 'No signal can now travel back out.', 'Here, our familiar description of physics reaches its limit.<br>What happens next is still unknown.', 'Understanding the centre will require new physics.'],
+  uniH: 'New galaxy ', uniSubs: ['This computer-generated galaxy lets you explore its bright central region, spiral arms and distant stars.', 'Each run creates a new model with a different arrangement of stars. It is an illustration, not a map of a real galaxy.'],
+  morph: 'Galaxy shape: ', arms: ', arms: ', pal: 'Colours: ',
+  stars: 'Star points in this model: ', stars2: '. This is a computer model, not a list of real stars.',
+  seedLabel: 'Model code: ',
+  bNew: 'Create another galaxy', bAgain: 'Repeat the descent',
+  uHint: 'Drag the image to rotate the galaxy. Use the mouse wheel or a two-finger gesture to zoom in and out. Select a star to learn more about its model properties.',
+  cls: 'Star type: ', surf: ', surface temperature about ', kelv: ' K',
+  dist2: 'Illustrative distance from centre: ', ly: ' light-years',
+  noPlanets: 'No planetary system is defined in this model', planets: 'Modelled planets: ', noLife: '. Biological properties are not simulated',
+  lum: 'Relative luminosity: ', suns: ' of the Sun', hz: 'Model habitable zone: ', hzY: 'a planetary orbit lies within the zone', hzN: 'no planetary orbit lies within the zone',
   toasts: {
-    autoOn: 'Autopilot on. Any wheel movement turns it off.',
-    paused: 'Paused. Press P to resume.', cont: 'Continuing.',
-    help: 'Space: autopilot. P: pause. I: glossary. M: sound. L: language. Drag to look around.',
-    quasar: 'Quasar mode. This is what a hotter disk might look like.',
-    quasarOff: 'Quasar mode off.',
-    noSnd: 'This browser has no audio',
+    autoOn: 'Auto-scroll enabled. Any manual scrolling will turn it off.',
+    paused: 'Playback paused. Press P to resume.', cont: 'Playback resumed.',
+    help: 'Space — auto-scroll. P — pause. I — explanations. T — hide or show text. M — sound. L — language. Drag to inspect the scene.',
+    quasar: 'High-brightness accretion-disk demonstration enabled.',
+    quasarOff: 'High-brightness demonstration disabled.',
+    noSnd: 'Audio playback is not available in this browser.',
     nosel: ''
   },
-  pauseHint: 'Paused',
-  story: 0,
-  gone: 'Come back. Years have passed outside…',
+  pauseHint: 'Paused', story: 0,
+  gone: 'The tab is inactive. Playback will resume when you return.',
   types: { spiral: 'spiral', barred: 'barred spiral', ring: 'ring', elliptical: 'elliptical' },
-  namesA: ['Al', 'Be', 'Cy', 'Dra', 'El', 'Fey', 'Gal', 'Hy', 'Io', 'Ke', 'Ly', 'Ma', 'No', 'Or', 'Py', 'Qua', 'Rho', 'Si', 'Ta', 'Ur', 'Ve', 'Wy', 'Xe', 'Ze'],
-  namesB: ['don', 'mir', 'thal', 'ris', 'on', 'ara', 'is', 'os', 'ea', 'un', 'ar', 'ith'],
+  namesA: ['Alp', 'Bet', 'Gam', 'Del', 'Eps', 'Zet', 'Eta', 'The', 'Iot', 'Kap', 'Lam', 'Mu', 'Nu', 'Xi', 'Omi', 'Pi', 'Rho', 'Sig', 'Tau', 'Phi', 'Chi', 'Psi'],
+  namesB: ['tara', 'rion', 'sena', 'meda', 'lora', 'nika', 'ceta', 'mira', 'vega', 'dara', 'tona', 'ria'],
   starName: null,
   glosClose: 'Close',
-  nogl: 'This page needs WebGL 2. Open it in a recent Chrome, Firefox, Edge or Safari to see a real black hole.',
-  tide: ' m/s²', per2m: 'per 2 m of height',
+  nogl: 'This visualization requires WebGL 2. Open the page in a current browser with hardware graphics acceleration enabled.',
   lng: 'Language',
-  crossHUD: ['0', '∞', '100 % c'],
-  uniH2: 'Universe '
+  crossHUD: ['0', '≈ c'],
+  uniH2: 'Galaxy No. '
 },
 zh: {
   gateTitle: '事件视界',
-  gateSub: '戴上耳机，慢慢向下滑。每一个像素都是你的显卡正在实时追踪的一条光线。',
-  enter: '进入', enterMute: '静音进入',
-  skip: '直接跳转到分享给你的宇宙',
-  sndOn: '声音:开', sndOff: '声音:关',
-  auto: '自动导航', autoOn: '自动导航:开',
-  pause: '暂停', resume: '继续', info: '信息', close: '关闭',
-  glosT: '术语表',
-  glosL: '简短的解释,帮助你想清楚这里到底在模拟什么。一切均由广义相对论方程计算,没有图片,没有视频。',
+  gateSub: '观察黑洞在不断接近时呈现出的变化。光线会绕过黑洞，炽热气体形成明亮的光环，强引力也会改变时间的流逝。向下滚动即可前进。打开声音，体验会更加完整。',
+  paceTitle: '选择探索节奏',
+  paceLabel: '节奏：',
+  paceModes: {
+    fast: { name: '快速浏览', desc: '原有速度。快速体验主要阶段。' },
+    normal: { name: '从容探索', desc: '比原来的速度慢约一半，有更多时间阅读和观察。'  },
+    slow: { name: '深入探索', desc: '比原来的速度慢约2.25倍，可以仔细观察每个场景并读完全部说明。' }
+  },
+  textHide: '隐藏界面', textShow: '显示界面',
+  enter: '开始观测', enterMute: '静音开始',
+  sndOn: '声音：开', sndOff: '声音：关',
+  auto: '自动滚动', autoOn: '自动滚动：开',
+  pause: '暂停', resume: '继续', info: '模拟原理', close: '关闭',
+  glosT: '简单解释',
+  glosL: '了解光线为什么会绕过黑洞、明亮的吸积盘从何而来，以及强引力为什么会改变时间的流逝。这是计算机模型，并非真实天体的照片。',
   glos: [
-    ['事件视界', '有去无回的边界:连光和信息都无法从内部逃出。只能单向跨越。这颗黑洞的视界半径约300亿公里,相当于两百个天文单位。'],
-    ['史瓦西半径', '不旋转、不带电的黑洞的视界半径:r = 2GM/c²。这里的质量相当于一百亿个太阳,与 M87* 超大质量黑洞相当。'],
-    ['吸积盘', '尚未坠落、又无法逃离的气体。摩擦将其加热到数百万开尔文。按 Page–Thorne 轮廓模拟:亮度和温度从内缘向外递减。'],
-    ['ISCO(最内稳定圆轨道)', '最后的稳定圆轨道:3个史瓦西半径(6GM/c²)。再近就无法维持轨道——只能坠落。这就是吸积盘的内缘。'],
-    ['光子球', '在1.5个史瓦西半径处,空间弯曲到光子可以绕圈运行。它不稳定:轻轻一推,光子要么坠入,要么逃逸。它绘出阴影周围纤细的光子环。'],
-    ['引力透镜', '质量弯曲时空,光线沿测地线——弯曲几何中的直线前进。所以黑洞后方的恒星会出现在它的边缘,同一颗恒星甚至能看到两次。'],
-    ['多普勒效应', '朝观察者飞驰的一侧辐射被压缩、增亮数十倍;远离的一侧被拉长、变暗。所以吸积盘一侧远比另一侧明亮。'],
-    ['引力红移', '光爬出引力阱时会损失能量。越接近视界,你的时钟对外部世界走得越慢,离开的光越红,直至红外。'],
-    ['意大利面化', '潮汐力造成的撕裂:离中心更近的身体部位受到更强的拉扯。在这颗黑洞的视界处仍微不足道——但在奇点附近不可避免。'],
-    ['霍金辐射', '视界处的量子涨落使黑洞缓慢蒸发。黑洞越小越热。这一个太大了:它比宇宙微波背景还冷,只增长,不缩小。'],
-    ['奇点', '越过视界后,爱因斯坦方程预言时空曲率无限增大。现代物理学在此沉默——需要量子引力理论。'],
-    ['固有时间', '沿你的轨迹、由你自己的时钟测量的时间。从这里坠落到视界,只需大约两个小时的固有时间——而外界已过去亿万年。']
+    ['黑洞', '引力极其强大的空间区域，连光也无法逃离。我们无法直接看到黑洞本身，但可以观察它对光线和周围物质的影响。'],
+    ['事件视界', '黑洞周围的一条边界。一旦越过这条边界向内，就无法再向外发送信号。这就是有去无回的界线。'],
+    ['史瓦西半径', '在不旋转、无电荷的简单黑洞模型中，事件视界的半径。黑洞质量越大，这个半径也越大。'],
+    ['吸积盘', '围绕黑洞旋转的气体和尘埃。物质相互碰撞并产生摩擦，温度随之升高，因此吸积盘会发出明亮的光。'],
+    ['最内稳定轨道', '物质仍能沿稳定圆形轨道运行的最近位置。再向内，物质就无法保持稳定轨道，只能继续向黑洞坠落。'],
+    ['光子球', '光线可以沿圆形路径绕黑洞运行的区域。这些轨道并不稳定，轻微变化就会让光线转向其他方向。'],
+    ['引力透镜', '引力会弯曲光线的路径。因此，我们有时能看到黑洞后方天体发出的光：光线绕过黑洞后才到达我们这里。'],
+    ['多普勒效应', '光源的运动会改变我们看到的光的颜色和亮度。因此，快速旋转的吸积盘一侧可能比另一侧更亮。'],
+    ['引力红移', '光线离开强引力区域时会损失能量。远处的观察者会看到它的频率降低，颜色向红色方向偏移。'],
+    ['潮汐力', '物体靠近黑洞的一侧受到的引力更强。这种差异可能把物体拉长，这一过程有时被称为“意大利面化”。'],
+    ['霍金辐射', '理论认为，量子效应可能使黑洞极其缓慢地损失质量。对于大型黑洞，这种效应非常微弱，目前还没有被直接观测到。'],
+    ['奇点', '经典方程预言密度和时空曲率会在此无限增大。现有物理学还无法准确说明那里究竟发生什么。']
   ],
-  lD: '距视界', lV: '坠落速度', lZ: '红移 z', lTau: '你的固有时间', lExt: '外界已流逝', lTid: '潮汐力', lRate: '时间膨胀 ×',
+  lD: '距事件视界', lV: '下落速度',
   ch: [
-    ['这是一颗黑洞。', '质量相当于一百亿个太阳:空星系中心的超大质量巨兽,如同 M87*。向下滑,坠落进去。慢一点——不必着急。'],
-    ['每个像素都是一条光线。', '你的显卡正在从屏幕反向追踪光线,在史瓦西度规中积分测地线方程。这里没有图片——只有数学和星空。'],
-    ['光线绕着它走。', '阴影周围的光环,是位于黑洞后方的吸积盘与恒星。它们的光沿时空弯曲绕行,抵达你眼中。这就是强引力透镜。'],
-    ['吸积盘一侧更亮。', '内缘气体以接近光速旋转。朝你飞来的一侧被压缩成蓝色亮斑,远离的一侧被拉成暗淡的余晖。这就是多普勒效应。'],
-    ['光在绕圈。', '在1.5个史瓦西半径处,空间弯曲到光子可以进入闭合轨道——光子球。向前看,你会看到自己的后脑勺。'],
-    ['吸积盘就是坠落。', '内缘是 ISCO,最后的稳定圆轨道。再近,气体只能坠落:边缘数千度,靠近视界处数百万度。发光的是摩擦,不是聚变。'],
-    ['日冕与X射线。', '盘上方是数百万开尔文的等离子体日冕。它发出X射线,部分光线绕黑洞弯折后抵达你——这是盘自身的光,被折返回来。'],
-    ['时间被拉长。', '越接近视界,你的时钟对外部世界走得越慢。离开你的光失去能量、越来越红。对你毫无变化——但远方的观察者会看到你在时间中凝固。'],
-    ['你什么都感觉不到。', '对超大质量黑洞而言,视界处的潮汐力微不足道:你身体两端的引力差不到 g 的百万分之一。你会毫无震动地越过它——浑然不知为时已晚。'],
-    ['霍金辐射。', '视界处的量子效应让黑洞缓慢蒸发。这颗黑洞完全蒸发需要约 10⁹⁷ 年,且比宇宙微波背景更冷。在安全轨道上,你仍会看到凝固在视界上的自己。'],
-    ['爱因斯坦环。', '整个宇宙——所有星系、所有星光——已被压缩成一个小小的蓝色椭圆。这是你最后一次回望,几分之一秒后它将消失。'],
-    ['回头望。', '来自所有方向的光汇聚成你身后的一个光点。存在过的一切——都在这一帧里。'],
-    ['事件视界。', '有去无回之点。连光也无法逃逸,内部任何事件从此无法再影响外部世界。因果关系在此终结。'],
-    ['意大利面化。', '爱因斯坦方程将一切汇聚到一点。再靠近,潮汐力开始把你拉成意大利面——起初轻柔,随后不可阻挡。物理学对这一段确信无疑。'],
-    ['前方——奇点。', '时空曲率无限之处,物理学陷入沉默:需要量子引力理论。正前方——是从未有人见过的东西。如果那不是终点呢?']
+    ['黑洞就在眼前', '这是一个超大质量黑洞，其质量是太阳的数十亿倍。我们看不到黑洞本身，却能看到它如何改变光线的路径，以及周围炽热气体的运动。'],
+    ['画面是怎样形成的', '计算机正在计算抵达观察者的光线路径。黑洞附近的时空发生弯曲，因此光线不再沿直线传播。屏幕上的景象正是这一效果。'],
+    ['光线绕过黑洞', '引力可以强烈弯曲光线，让我们看到位于黑洞后方的天体。它们的图像可能被拉伸成弧线或光环。'],
+    ['为什么吸积盘一侧更亮', '吸积盘中的气体以极高速度运动。朝观察者运动的一侧看起来更亮，另一侧则显得更暗。'],
+    ['由光形成的环', '黑洞附近有一个区域，光线可以在那里绕行不止一圈。这些轨道并不稳定，但部分光线会在附近停留，形成纤细的明亮光环。'],
+    ['明亮的吸积盘由什么组成', '吸积盘由围绕黑洞旋转的气体和尘埃组成。物质逐渐向内移动，在碰撞中升温，因此它可能比周围的星光更加明亮。'],
+    ['吸积盘上方的高温区域', '一些黑洞周围存在极热的等离子体。它们能够产生X射线，帮助科学家研究这些天体。'],
+    ['引力会改变时间', '强引力不仅影响光线，也会改变时间的流逝。靠近黑洞的时钟与远处的时钟并不同步。'],
+    ['引力会怎样影响物体', '物体靠近中心的一侧受到更强的引力。随着不断下落，这种差异会增大，甚至把物体拉成长条状。'],
+    ['黑洞会消失吗？', '理论预言黑洞可能非常缓慢地蒸发，逐渐失去能量和质量。对于超大质量黑洞，这一过程需要极其漫长的时间。'],
+    ['爱因斯坦环', '光线受到强烈弯曲时，遥远天体的图像可能变成弧线或接近完整的圆环。形状取决于光源、黑洞和观察者的位置。'],
+    ['星空正在改变形状', '随着观察者逐渐接近，光线到达的方向也在改变。熟悉的星空逐渐扭曲，并汇聚成不同寻常的明亮区域。'],
+    ['有去无回的边界', '事件视界是一条无法向外传递消息的边界。越过它之后，连光也无法逃离。'],
+    ['潮汐力越来越强', '越靠近中心，物体不同部分受到的引力差异越明显。物质会沿下落方向被拉长，并在侧面受到压缩。'],
+    ['黑洞中心有什么？', '经典理论认为黑洞中心存在奇点，但这套理论无法完整解释那里发生的事情。科学家需要把引力与量子物理结合起来，才能继续寻找答案。']
   ],
-  xs: ['你穿越了事件视界。', '寂静。', '物理学在这里终结。<br>没有人知道之后是什么。', '如果那不是终点呢?'],
-  factK: '冷知识',
-  facts: [
-    '如果把这颗黑洞换成太阳,行星的轨道将分毫不差——在视界处,引力与任何同半径天体的表面引力相同。',
-    '在坐标时间上,光可以永远绕着视界转圈——但在固有时间上只是有限的一瞬。光子环就是被「卡住」的光留下的痕迹。',
-    '2019年,事件视界望远镜(EHT)拍下了 M87 黑洞的阴影——与爱因斯坦的预言在误差范围内完全吻合。',
-    'GPS卫星的时钟每天快38微秒;如果没有相对论的修正,导航每天会漂移数公里。',
-    '从这里坠落到视界,你的固有时间只需约两小时——而外界的宇宙已过去亿万年。',
-    '吸积盘在旋转:内侧气体几小时转一圈,外侧要数周。正是这层层时间差让它闪烁不定。',
-    '电影《星际穿越》中的黑洞由基普·索恩的方程构建——这是影史上第一部催生出科学论文的电影。',
-    '如果你坠入的黑洞半径与你的体重相当,你会在意大利面化之前活着越过视界。尺寸能救你一命。',
-    '奇点对外界隐藏了起来——有人称之为「宇宙监察假说」。宇宙会审查自己。',
-    '霍金差一点因为霍金辐射获得诺贝尔奖——但它从未被直接观测到:在宇宙背景中太暗淡了。',
-    '黑洞的阴影永远是圆的——即使是旋转黑洞,剪影也几乎是完美的圆形。',
-    '视界处的时间膨胀如此之大,外界的观察者会在自己的几秒钟内,看到你永恒的坠落。'
-  ],
-  uniH: '宇宙 ', uniSubs: ['它刚刚诞生,你是第一个注视它的人。', '一秒钟之前,这里还只有一个点。'],
-  gal: '主星系: ', arms: ',旋臂: ', pal: '配色: ', age: ',年龄: ', mrd: ' 十亿年',
-  stars: '正在显示 ', stars2: ' 颗恒星——约占两千亿颗的一小部分。其余的装不进显存',
-  life: '生命概率: ', life2: '%。这个数字是我编的,但听起来很有道理',
-  bNew: '再生成一个', bShare: '复制链接', bAgain: '再坠落一次',
-  uHint: '拖动以旋转。滚轮或双指缩放。点击一颗恒星。',
-  cls: '光谱型 ', surf: ',表面约 ', kelv: ' K',
-  dist2: '距星系中心: ', ly: ' 光年',
-  noPlanets: '没有行星。只有光', planets: '行星: ', noLife: ',尚未发现生命',
-  lum: '光度: ', suns: ' 倍太阳', hz: '宜居带: ', hzY: '其中有一颗行星', hzN: '空空如也',
-  shareOk: '链接已复制。打开它将进入同一个宇宙。',
+  xs: ['已穿越事件视界。', '此处发出的信号无法再传到外部。', '熟悉的物理描述在这里达到极限。<br>接下来会发生什么，仍然未知。', '理解黑洞中心，需要新的物理理论。'],
+  uniH: '新星系 ', uniSubs: ['这是一幅计算机生成的星系模型，可以观察明亮的中心区域、旋臂和遥远的恒星。', '每次运行都会生成不同的恒星分布。这是用于展示的计算机模型，并非真实星系地图。'],
+  morph: '星系形状：', arms: '，旋臂数量：', pal: '颜色：',
+  stars: '模型中的星点数量：', stars2: '。这是计算机模型，并非真实恒星名录。',
+  seedLabel: '模型编号：',
+  bNew: '生成另一个星系', bAgain: '重新开始下落',
+  uHint: '拖动图像即可旋转星系。使用鼠标滚轮或双指手势缩放。选择一颗恒星，可以查看它的模型参数。',
+  cls: '恒星类型：', surf: '，表面温度约 ', kelv: ' K',
+  dist2: '距中心的示意距离：', ly: ' 光年',
+  noPlanets: '此模型未设定行星系统', planets: '模型行星：', noLife: '。未模拟生物学参数',
+  lum: '相对光度：', suns: ' 倍太阳光度', hz: '模型宜居带：', hzY: '有行星轨道位于该区域', hzN: '该区域内没有行星轨道',
   toasts: {
-    autoOn: '自动导航已开启。滚动滚轮即可关闭。',
-    paused: '已暂停。按 P 继续。', cont: '继续。',
-    help: '空格:自动导航。P:暂停。I:术语表。M:声音。L:语言。拖动鼠标环顾四周。',
-    quasar: '类星体模式。这是吸积盘更热时可能的样子。',
-    quasarOff: '已关闭类星体模式。',
-    noSnd: '这个浏览器不支持声音',
+    autoOn: '自动滚动已开启。手动滚动将关闭此功能。',
+    paused: '播放已暂停。按 P 继续。', cont: '播放已继续。',
+    help: '空格 — 自动滚动。P — 暂停。I — 简单解释。T — 隐藏或显示文字。M — 声音。L — 语言。拖动以查看场景。',
+    quasar: '已开启吸积盘高亮演示模式。',
+    quasarOff: '已关闭高亮演示模式。',
+    noSnd: '此浏览器无法播放声音。',
     nosel: ''
   },
-  pauseHint: '已暂停',
-  story: 0,
-  gone: '回来吧。外面已经过去了很多年……',
+  pauseHint: '暂停', story: 0,
+  gone: '当前标签页处于非活动状态。返回后将继续播放。',
   types: { spiral: '螺旋星系', barred: '棒旋星系', ring: '环状星系', elliptical: '椭圆星系' },
   namesA: ['天', '河', '璇', '瑶', '辰', '曜', '岚', '晞', '澄', '霄', '汉', '枢', '衡', '权', '玑', '旸', '霁', '晏', '昭', '晗'],
   namesB: ['璇', '玑', '瑶', '光', '辰', '斗', '衡', '枢', '宿', '野', '汉', '章'],
   starName: null,
   glosClose: '关闭',
-  nogl: '此页面需要 WebGL 2。请在较新的 Chrome、Firefox、Edge 或 Safari 中打开,就能看到真正的黑洞。',
-  tide: ' m/s²', per2m: '每2米身高',
+  nogl: '此可视化需要 WebGL 2 支持。请在支持硬件图形加速的新版浏览器中打开页面。',
   lng: '语言',
-  crossHUD: ['0', '∞', '100 % c'],
-  uniH2: '宇宙 '
+  crossHUD: ['0', '≈ c'],
+  uniH2: '星系编号 '
 }
 };
 const t = k => (I18N[LANG] && I18N[LANG][k] !== undefined) ? I18N[LANG][k] : (I18N.ru[k] !== undefined ? I18N.ru[k] : k);
@@ -590,20 +610,24 @@ function applyLang() {
   document.title = { ru: 'Горизонт событий', en: 'Event Horizon', zh: '事件视界' }[LANG];
   $('#gateTitle').textContent = t('gateTitle');
   $('#gateSub').textContent = t('gateSub');
+  $('#paceTitle').textContent = t('paceTitle');
+  const paceModes = t('paceModes');
+  [['fast','Fast'],['normal','Normal'],['slow','Slow']].forEach(([key, suffix]) => {
+    $('#pace' + suffix + 'Name').textContent = paceModes[key].name;
+    $('#pace' + suffix + 'Desc').textContent = paceModes[key].desc;
+  });
+  syncSpeedUI(); syncTextBtn();
   $('#goSound').textContent = t('enter');
   $('#goMute').textContent = t('enterMute');
-  $('#skip').textContent = t('skip');
   syncSndBtn(); syncAutoBtn(); syncPauseBtn();
   $('#btnInfo').textContent = t('info');
   $('#btnLang').textContent = LANG.toUpperCase();
-  $('#lD').textContent = t('lD'); $('#lV').textContent = t('lV'); $('#lZ').textContent = t('lZ');
-  $('#lTau').textContent = t('lTau'); $('#lExt').textContent = t('lExt');
-  $('#lTid').textContent = t('lTid'); $('#lRate').textContent = t('lRate');
+  $('#lD').textContent = t('lD'); $('#lV').textContent = t('lV');
   $('#glosT').textContent = t('glosT'); $('#glosL').textContent = t('glosL');
   $('#glosDl').innerHTML = t('glos').map(g => '<div><dt>' + g[0] + '</dt><dd>' + g[1] + '</dd></div>').join('');
   $('#glosClose').textContent = t('close');
   $('#noglP').textContent = t('nogl');
-  $('#bNew').textContent = t('bNew'); $('#bShare').textContent = t('bShare'); $('#bAgain').textContent = t('bAgain');
+  $('#bNew').textContent = t('bNew'); $('#bAgain').textContent = t('bAgain');
   $('#uHint').textContent = t('uHint');
   document.querySelectorAll('#gateLang button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
   // главы и сторителлинг
@@ -947,11 +971,59 @@ addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(resize, 1
    состояние
    ===================================================================== */
 const S = { state: 'gate', t: 0, p: 0, pt: 0, mx: 0, my: 0, mxT: 0, myT: 0, dragAz: 0, dragEl: 0,
-  auto: false, autoY: 0, paused: false, crossT: 0, bangT: 0, veil: 0, tint: [1, 1, 1], chap: -1, fixedScale: false, frames: 0 };
+  auto: false, autoY: 0, paused: false, crossT: 0, bangT: 0, veil: 0, tint: [1, 1, 1], chap: -1, fixedScale: false, frames: 0, speedMode: 'normal' };
 const GX = { yaw: .4, pitch: .62, dist: 2.6, t: 0, birth: 0, seed: 0, N: 0, data: null, info: null, idle: 0, vao: null, buf: null, VP: null, sel: -1 };
-let userSeed = null;
-(function () { const m = /u=([0-9a-fA-F]{1,6})/.exec(location.hash); if (m) userSeed = parseInt(m[1], 16); })();
 const setState = s => { S.state = s; root.dataset.s = s; };
+
+const SPEEDS = {
+  fast: { factor: 1, scroll: 1, autoSeconds: 110 },
+  normal: { factor: 1.55, scroll: 1.55, autoSeconds: 170.5 },
+  slow: { factor: 2.25, scroll: 2.25, autoSeconds: 247.5 }
+};
+const SPEED_ORDER = ['fast', 'normal', 'slow'];
+function syncSpeedUI() {
+  const modes = t('paceModes');
+  document.querySelectorAll('.pace-card').forEach(b => {
+    const mode = b.dataset.speed;
+    b.setAttribute('aria-pressed', String(mode === S.speedMode));
+  });
+  const b = $('#btnSpeed');
+  if (b && modes) {
+    b.textContent = t('paceLabel') + modes[S.speedMode].name;
+    b.title = modes[S.speedMode].desc;
+    b.setAttribute('aria-label', modes[S.speedMode].name + '. ' + modes[S.speedMode].desc);
+  }
+}
+function syncTextBtn() {
+  const hidden = root.classList.contains('text-hidden');
+  const b = $('#btnText');
+  if (!b) return;
+  b.textContent = hidden ? t('textShow') : t('textHide');
+  b.setAttribute('aria-label', hidden ? t('textShow') : t('textHide'));
+  b.setAttribute('aria-pressed', String(hidden));
+}
+function setSpeedMode(mode, notify = false) {
+  if (!SPEEDS[mode] || mode === S.speedMode) { syncSpeedUI(); return; }
+  const oldFactor = SPEEDS[S.speedMode].factor;
+  const newFactor = SPEEDS[mode].factor;
+  const progress = S.state === 'fall' ? scrollP() : 0;
+  if (S.state === 'bang') S.bangT *= newFactor / oldFactor;
+  S.speedMode = mode;
+  $('#scroller').style.height = (1000 * SPEEDS[mode].scroll) + 'vh';
+  syncSpeedUI();
+  if (S.state === 'fall') {
+    const total = Math.max(0, root.scrollHeight - innerHeight);
+    const targetY = progress * total;
+    scrollTo(0, targetY);
+    S.pt = progress;
+    S.autoY = targetY;
+  }
+  if (notify) toast(t('paceLabel') + t('paceModes')[mode].name + ' — ' + t('paceModes')[mode].desc, 5200);
+}
+function toggleText() {
+  root.classList.toggle('text-hidden');
+  syncTextBtn();
+}
 
 /* ---------- траектория падения ---------- */
 const KF = [[0, 34], [.10, 22], [.28, 9], [.44, 3.4], [.56, 1.9], [.68, 1.22], [.78, 1.04], [.86, 1.006], [.93, 1.0003], [1, 1.00000002]];
@@ -983,11 +1055,11 @@ function camBH() {
   { const c = Math.cos(yaw), s = Math.sin(yaw); const nf_ = v3.add(v3.mul(f, c), v3.mul(r, s)); r = v3.sub(v3.mul(r, c), v3.mul(f, s)); f = nf_; }
   { const c = Math.cos(pit), s = Math.sin(pit); const nf_ = v3.add(v3.mul(f, c), v3.mul(u, s)); u = v3.sub(v3.mul(u, c), v3.mul(f, s)); f = nf_; }
   const asp = W / H;
-  const fov = (asp < 1 ? 74 : 58) + 24 * sstep(.5, 1, p);
-  const portrait = asp < 1.0;
-  const offX = asp > 1.25 ? lerp(.12, 0, sstep(.55, .85, p)) : 0;
-  const offY = portrait ? lerp(.13, 0, sstep(.55, .85, p)) : 0;
-  return { R, pos, r, u, f, tan: Math.tan(fov * Math.PI / 360), off: [offX, offY] };
+  const fit = sceneFitScale();
+  const fov = 58 + 24 * sstep(.5, 1, p);
+  const tan = Math.tan(fov * Math.PI / 360) * fit;
+  const off = asp < .78 ? [0, .26] : asp < 1.3 ? [.05, .08] : [.14, 0];
+  return { R, pos, r, u, f, tan, off };
 }
 
 /* ---------- математика для галактики ---------- */
@@ -998,10 +1070,18 @@ function lookAt(e, c, u) {
 }
 function mmul(a, b) { const o = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; }
 const GFOV = 55 * Math.PI / 180;
+function sceneFitScale() {
+  const aspect = W / Math.max(1, H);
+  return clamp((16 / 9) / aspect, 1, 2.05);
+}
 function camGX() {
   const cp = Math.cos(GX.pitch), sp = Math.sin(GX.pitch);
-  const eye = [GX.dist * cp * Math.sin(GX.yaw), GX.dist * sp, GX.dist * cp * Math.cos(GX.yaw)];
-  GX.VP = mmul(persp(GFOV, W / H, .02, 100), lookAt(eye, [0, 0, 0], [0, 1, 0]));
+  const aspect = W / Math.max(1, H);
+  const fit = sceneFitScale();
+  const dist = GX.dist * fit;
+  const eye = [dist * cp * Math.sin(GX.yaw), dist * sp, dist * cp * Math.cos(GX.yaw)];
+  const target = aspect < .78 ? [0, -.95, 0] : aspect < 1.3 ? [-.28, -.3, 0] : [-.62, 0, 0];
+  GX.VP = mmul(persp(GFOV, W / H, .02, 100), lookAt(eye, target, [0, 1, 0]));
 }
 
 /* =====================================================================
@@ -1100,14 +1180,12 @@ function fillUniCard() {
   const info = GX.info, r = mulberry32(GX.seed ^ 0x9e3779b9);
   $('#uName').textContent = t('uniH2') + hexSeed(GX.seed);
   $('#uSub').textContent = t('uniSubs')[r() < .5 ? 0 : 1];
-  const age = fmt(3 + r() * 10.8, 1);
-  const life = fmt(r() * r() * 0.9, 4);
   const armsTxt = (info.type === 'spiral' || info.type === 'barred') ? t('arms') + info.arms : '';
   $('#uList').innerHTML =
-    '<li>' + t('gal') + t('types')[info.type] + armsTxt + '</li>' +
-    '<li>' + t('pal') + info.pal[LANG] + t('age') + age + t('mrd') + '</li>' +
+    '<li>' + t('morph') + t('types')[info.type] + armsTxt + '</li>' +
+    '<li>' + t('pal') + info.pal[LANG] + '</li>' +
     '<li>' + t('stars') + nf.format(info.N) + t('stars2') + '</li>' +
-    '<li>' + t('life') + life + t('life2') + '</li>';
+    '<li>' + t('seedLabel') + hexSeed(GX.seed) + '</li>';
 }
 function makeUniverse(seed) {
   const N = coarse || (navigator.hardwareConcurrency || 8) <= 4 ? 110000 : 180000;
@@ -1121,7 +1199,6 @@ function makeUniverse(seed) {
   gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 40, 12);
   gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, 24);
   gl.bindVertexArray(null);
-  try { history.replaceState(null, '', '#u=' + hexSeed(seed)); } catch (e) { }
   fillUniCard();
 }
 
@@ -1303,8 +1380,7 @@ function startCross() {
 function startBang(seed) {
   root.classList.remove('tele-on');
   setState('bang'); S.bangT = 0; GX.birth = 0; GX.t = 0; GX.yaw = Math.random() * TAU; GX.pitch = .62; GX.dist = .5; GX.idle = 0;
-  makeUniverse(seed != null ? seed : (userSeed != null ? userSeed : newSeed()));
-  userSeed = null;
+  makeUniverse(seed != null ? seed : newSeed());
   A.bang(GX.seed);
   XS.forEach(x => x.el.classList.remove('on'));
   $('#ring').classList.remove('on'); $('#tag').classList.remove('on');
@@ -1316,7 +1392,6 @@ function fallAgain() {
   scrollTo(0, 0);
   setState('fall');
   $('#uni').classList.remove('on'); $('#ring').classList.remove('on'); $('#tag').classList.remove('on');
-  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
 }
 
 /* ---------- управление ---------- */
@@ -1337,10 +1412,16 @@ $('#goSound').onclick = () => enter(true);
 $('#goMute').onclick = () => enter(false);
 $('#btnSnd').onclick = toggleSound;
 $('#btnAuto').onclick = toggleAuto;
+$('#btnSpeed').onclick = () => {
+  const next = SPEED_ORDER[(SPEED_ORDER.indexOf(S.speedMode) + 1) % SPEED_ORDER.length];
+  setSpeedMode(next, true);
+};
+$('#btnText').onclick = toggleText;
+document.querySelectorAll('.pace-card').forEach(b => b.onclick = () => setSpeedMode(b.dataset.speed, true));
 $('#btnLang').onclick = () => { LANG = LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]; applyLang(); };
 document.querySelectorAll('#gateLang button').forEach(b => b.onclick = () => { LANG = b.dataset.lang; applyLang(); });
 function togglePause() {
-  if (!['fall', 'bang', 'universe'].includes(S.state)) return;
+  if (!['fall', 'cross', 'bang', 'universe'].includes(S.state)) return;
   S.paused = !S.paused; syncPauseBtn();
   toast(S.paused ? t('toasts').paused : t('toasts').cont);
 }
@@ -1355,13 +1436,6 @@ $('#glosClose').onclick = () => toggleGlos(false);
 $('#glosBack').onclick = () => toggleGlos(false);
 $('#bNew').onclick = () => startBang(newSeed());
 $('#bAgain').onclick = fallAgain;
-$('#bShare').onclick = () => {
-  const url = location.href;
-  const ok = () => toast(t('shareOk'));
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, () => toast(url, 6000));
-  else toast(url, 6000);
-};
-if (userSeed != null) { const sk = $('#skip'); sk.hidden = false; sk.onclick = () => { enter(A.on); setTimeout(() => { startCross(); S.crossT = 8.6; S.p = S.pt = 1; }, 50); }; }
 ['wheel', 'touchstart'].forEach(ev => addEventListener(ev, () => {
   if (S.auto) { S.auto = false; syncAutoBtn(); }
 }, { passive: true }));
@@ -1378,6 +1452,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyL') $('#btnLang').onclick();
   else if (e.code === 'Escape') toggleGlos(false);
   else if (e.code === 'KeyH') toast(t('toasts').help, 4200);
+  else if (e.code === 'KeyT') toggleText();
   else if (e.code === 'Space' && S.state === 'fall') { e.preventDefault(); toggleAuto(); }
   else if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.code) && S.auto) { S.auto = false; syncAutoBtn(); }
 });
@@ -1532,8 +1607,8 @@ function bloomAndComposite(exp, bloomAmt, fade, flash, ab) {
   tri();
 }
 
-/* ---------- HUD, факты, главы ---------- */
-const hud = { d: $('#vD'), z: $('#vZ'), v: $('#vV'), tau: $('#vTau'), ext: $('#vExt'), tid: $('#vTid'), rate: $('#vRate'), dot: $('#railDot') };
+/* ---------- HUD и главы ---------- */
+const hud = { d: $('#vD'), v: $('#vV'), dot: $('#railDot') };
 function distTxt(km) {
   const U = {
     ru: [[1e12, ' трлн км'], [1e9, ' млрд км'], [1e6, ' млн км'], [1e3, ' км'], [1, ' км'], [0, ' м']],
@@ -1548,33 +1623,10 @@ function distTxt(km) {
   }
   return '0';
 }
-const RS_TIME = 49.25;
-const TAU0 = (2 / 3) * Math.pow(34, 1.5) * RS_TIME;
-function fmtDur(sec) {
-  if (sec >= 86400) return fmt(sec / 86400, sec < 864000 ? 1 : 0) + { ru: ' сут', en: ' days', zh: ' 天' }[LANG];
-  if (sec >= 3600) { const h = Math.floor(sec / 3600), m = Math.round(sec % 3600 / 60); return h + { ru: ' ч ', en: ' h ', zh: ' 小时 ' }[LANG] + m + { ru: ' мин', en: ' min', zh: ' 分钟' }[LANG]; }
-  if (sec >= 60) { const m = Math.floor(sec / 60), ss = Math.round(sec % 60); return m + { ru: ' мин ', en: ' min ', zh: ' 分钟 ' }[LANG] + ss + { ru: ' с', en: ' s', zh: ' 秒' }[LANG]; }
-  return fmt(sec, 0) + { ru: ' с', en: ' s', zh: ' 秒' }[LANG];
-}
-const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
-const sup = n => String(n).split('').map(ch => SUP[ch] || ch).join('');
-function sciTxt(x) {
-  if (x >= .1) return fmt(x, 2);
-  const e = Math.floor(Math.log10(x));
-  return fmt(x / Math.pow(10, e), 1) + '×10' + sup(e);
-}
 function updateHud(R) {
-  const gf = 1 / Math.sqrt(Math.max(1 - 1 / R, 1e-12));
   const v = Math.sqrt(1 / R);
   hud.d.textContent = distTxt((R - 1) * RS_KM);
   hud.v.textContent = Math.min(100, Math.round(v * 100)) + ' % c';
-  hud.z.textContent = gf - 1 < 100 ? fmt(gf - 1, 2) : nf.format(Math.round(gf - 1));
-  const tau = Math.max(0, TAU0 - (2 / 3) * Math.pow(R, 1.5) * RS_TIME);
-  hud.tau.textContent = fmtDur(tau);
-  hud.ext.textContent = gf > 30000 ? '∞' : fmtDur(tau * gf);
-  const tide = 2.06e-4 / (R * R * R);      // приливное ускорение на 2 м, м/с²
-  hud.tid.textContent = sciTxt(tide) + t('tide');
-  hud.rate.textContent = '×' + (gf < 10 ? fmt(gf, 2) : nf.format(Math.round(gf)));
   hud.dot.style.top = (S.p * 100).toFixed(2) + '%';
 }
 function updateChapters() {
@@ -1584,17 +1636,6 @@ function updateChapters() {
   CH.forEach((c, i) => c.el.classList.toggle('on', i === idx));
   if (idx !== S.chap) { if (idx >= 0) A.chime(idx); S.chap = idx; }
 }
-let factIdx = 0, factT = 0;
-function updateFacts(dt) {
-  if (S.state !== 'fall') return;
-  factT += dt;
-  if (factT > 9) {
-    factT = 0; factIdx++;
-    $('#factK').textContent = t('factK');
-    $('#factV').textContent = t('facts')[factIdx % t('facts').length];
-  }
-}
-
 /* ---------- кадр ---------- */
 let last = performance.now(), ftAcc = 0, ftN = 0, okAcc = 0, lastRescale = 0;
 function frame(now) {
@@ -1613,7 +1654,7 @@ function frame(now) {
     S.pt = S.state === 'fall' ? scrollP() : 0;
     if (S.auto && S.state === 'fall') {
       const total = root.scrollHeight - innerHeight;
-      S.autoY = Math.min(total, S.autoY + total / 110 * dt); scrollTo(0, S.autoY);
+      S.autoY = Math.min(total, S.autoY + total / SPEEDS[S.speedMode].autoSeconds * dt); scrollTo(0, S.autoY);
     }
     S.p += (S.pt - S.p) * (1 - Math.exp(-dt * 3));
     if (S.state === 'fall' && S.p > .996 && S.pt > .999) startCross();
@@ -1622,28 +1663,26 @@ function frame(now) {
     if (S.frames % 3 === 0) updateHud(cam.R);
     A.update(S.p, cam.R);
     updateChapters();
-    updateFacts(dt);
-    bloomAndComposite(1, .8 + .9 * sstep(.7, 1, S.p), fade, 0, ab);
+    bloomAndComposite(1, .62 + .72 * sstep(.7, 1, S.p), fade, 0, ab);
   } else if (S.state === 'cross') {
-    S.crossT += dt;
+    S.crossT += dt / SPEEDS[S.speedMode].factor;
     const tt = S.crossT;
     S.p = 1;
     const cam = camBH();
     const dot = 1 + 2.2 * sstep(0, 2, tt);
     drawBH(cam, dot);
     if (tt < 2.7) {
-      hud.d.textContent = t('crossHUD')[0]; hud.z.textContent = t('crossHUD')[1];
-      hud.v.textContent = t('crossHUD')[2]; hud.tau.textContent = fmtDur(TAU0); hud.ext.textContent = '∞';
+      hud.d.textContent = t('crossHUD')[0]; hud.v.textContent = t('crossHUD')[1];
     }
     else root.classList.remove('tele-on');
     fade = Math.max(fade, sstep(2.3, 3.6, tt));
     XS.forEach(x => x.el.classList.toggle('on', tt >= x[0] && tt < x[1]));
     if (tt > CROSS_END) startBang();
-    bloomAndComposite(1, 1.1 + 1.2 * sstep(0, 2, tt), fade, 0, ab * 2);
+    bloomAndComposite(1, .9 + .85 * sstep(0, 2, tt), fade, 0, ab * 2);
   } else {
     if (S.state === 'bang') {
       S.bangT += dt;
-      const tt = S.bangT;
+      const tt = S.bangT / SPEEDS[S.speedMode].factor;
       GX.birth = clamp(tt / 7.5, 0, 1);
       GX.dist = lerp(.5, 2.7, 1 - Math.pow(1 - clamp(tt / 9, 0, 1), 3));
       flash = 1 - sstep(0, 1.8, tt);
@@ -1655,7 +1694,8 @@ function frame(now) {
     A.bells();
     drawGX();
     updateTag();
-    bloomAndComposite(1.15, .9, fade, flash, ab);
+    const galaxyAb = reduced ? 0 : .016 * (1 - .22 * GX.birth);
+    bloomAndComposite(1.06, .78, fade, flash, galaxyAb);
   }
 
   // адаптивное разрешение
@@ -1671,10 +1711,9 @@ function frame(now) {
 }
 
 /* ---------- старт ---------- */
+$('#scroller').style.height = (1000 * SPEEDS[S.speedMode].scroll) + 'vh';
 applyLang();
 baseTitle = document.title;
-$('#factK').textContent = t('factK');
-$('#factV').textContent = t('facts')[0];
 resize();
 syncSndBtn();
 requestAnimationFrame(tt => { last = tt; frame(tt); });

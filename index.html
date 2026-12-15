@@ -232,6 +232,115 @@ html.nogl #gate{display:none}
   #uni::before{inset:-28px -24px -24px;filter:blur(14px)}
   #toast{left:16px;bottom:max(4vh,calc(24px + var(--sab)));width:calc(100vw - 32px)}
 }
+
+/* ---------- финальная компоновка: центрирование и компактная панель управления ---------- */
+.ctl{
+  display:flex;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:flex-end;
+  gap:clamp(7px,1.05vw,14px);
+  max-width:calc(100vw - var(--sal) - var(--sar) - 28px);
+  white-space:nowrap;
+}
+.ctl button{
+  flex:0 0 auto;
+  font-size:12px;
+  line-height:1;
+  padding:7px 0;
+  white-space:nowrap;
+}
+#btnSpeed{max-width:none;overflow:visible;text-overflow:clip}
+
+/* Сообщения о событиях и автопилоте снова строго по центру экрана. */
+#story{
+  position:fixed;
+  inset:0;
+  display:grid;
+  place-items:center;
+  width:auto;
+  padding:calc(12vh + var(--sat)) max(8vw,calc(24px + var(--sal))) calc(12vh + var(--sab));
+  text-align:center;
+}
+#story span{
+  width:auto;
+  max-width:min(22em,100%);
+  margin:0 auto;
+  text-align:center;
+}
+#toast{
+  left:50%;
+  right:auto;
+  bottom:max(5vh,calc(24px + var(--sab)));
+  width:max-content;
+  max-width:calc(100vw - var(--sal) - var(--sar) - 32px);
+  text-align:center;
+  transform:translate(-50%,10px);
+}
+#toast.on{transform:translate(-50%,0)}
+
+/* Карточка новой галактики и её кнопки располагаются по центру. */
+#uni{
+  left:0;
+  right:0;
+  width:min(36rem,calc(100vw - var(--sal) - var(--sar) - 36px));
+  margin-left:auto;
+  margin-right:auto;
+  text-align:center;
+  transform:translateY(14px);
+}
+html[data-s="universe"] #uni,#uni.on{transform:translateY(0)}
+#uni h2,#uni .sub,#uni ul,.hint{text-align:center}
+#uni .row{justify-content:center}
+#uni::before{background:radial-gradient(ellipse at 50% 54%,rgba(0,0,0,.88) 0%,rgba(0,0,0,.72) 42%,rgba(0,0,0,.34) 68%,rgba(0,0,0,0) 100%)}
+
+@media (max-width:700px){
+  /* На телефоне панель занимает одну строку под показателями и не сталкивается с ними. */
+  .ctl{
+    left:50%;
+    right:auto;
+    top:max(7vh,calc(54px + var(--sat)));
+    transform:translateX(-50%);
+    justify-content:center;
+    width:max-content;
+    max-width:calc(100vw - var(--sal) - var(--sar) - 20px);
+    gap:clamp(5px,1.6vw,8px);
+    padding:3px 7px;
+    background:rgba(0,0,0,.34);
+    border-radius:2px;
+  }
+  .ctl button{font-size:10.5px;padding:6px 0}
+  #btnSpeed{max-width:none}
+  #story{
+    left:0;
+    right:0;
+    bottom:0;
+    width:auto;
+    padding:calc(13vh + var(--sat)) 18px calc(13vh + var(--sab));
+    text-align:center;
+  }
+  #story span{font-size:clamp(24px,6vw,38px);max-width:100%;text-align:center}
+  #toast{
+    left:50%;right:auto;
+    width:max-content;
+    max-width:calc(100vw - 32px);
+    text-align:center;
+  }
+  #uni{
+    left:0;
+    right:0;
+    bottom:max(4vh,calc(24px + var(--sab)));
+    width:calc(100vw - var(--sal) - var(--sar) - 32px);
+    margin-left:auto;
+    margin-right:auto;
+  }
+  #uni .row{justify-content:center}
+}
+@media (max-width:360px){
+  .ctl{gap:5px;padding:3px 5px}
+  .ctl button{font-size:9.5px}
+}
+
 </style>
 <base target="_blank">
 </head>
@@ -356,10 +465,11 @@ ru: {
   gateSub: 'Посмотрите, как меняется вид чёрной дыры по мере приближения. Свет огибает её, раскалённый газ образует яркое кольцо, а время рядом с сильной гравитацией течёт иначе. Прокрутка управляет вашим движением. Для полного впечатления можно включить звук.',
   paceTitle: 'Выберите темп погружения',
   paceLabel: 'Темп: ',
+  controlLabels: { soundOn: 'Звук ✓', soundOff: 'Звук ×', speed: 'Темп', auto: 'Авто', autoOn: 'Авто: вкл.', pause: 'Пауза', resume: 'Далее', info: 'Инфо' },
   paceModes: {
-    fast: { name: 'Краткий обзор', desc: 'Прежний темп. Основные этапы без долгих остановок.' },
-    normal: { name: 'Спокойное путешествие', desc: 'Примерно в полтора раза медленнее прежнего. Больше времени на чтение и наблюдение.' },
-    slow: { name: 'Подробное исследование', desc: 'Примерно в 2,25 раза медленнее прежнего. Можно рассмотреть сцены и прочитать все пояснения.' }
+    fast: { short: 'Быстро', name: 'Краткий обзор', desc: 'Прежний темп. Основные этапы без долгих остановок.' },
+    normal: { short: 'Обычно', name: 'Спокойное путешествие', desc: 'Примерно в полтора раза медленнее прежнего. Больше времени на чтение и наблюдение.' },
+    slow: { short: 'Медленно', name: 'Подробное исследование', desc: 'Примерно в 2,25 раза медленнее прежнего. Можно рассмотреть сцены и прочитать все пояснения.' }
   },
   textHide: 'Скрыть интерфейс', textShow: 'Вернуть интерфейс',
   enter: 'Начать наблюдение', enterMute: 'Начать без звука',
@@ -437,10 +547,11 @@ en: {
   gateSub: 'Watch how a black hole changes as you approach it. Light bends around it, hot gas forms a bright ring, and time passes differently in strong gravity. Scroll to move through the scene. Turn on the sound for the full experience.',
   paceTitle: 'Choose the pace of your journey',
   paceLabel: 'Pace: ',
+  controlLabels: { soundOn: 'Sound ✓', soundOff: 'Sound ×', speed: 'Pace', auto: 'Auto', autoOn: 'Auto: on', pause: 'Pause', resume: 'Resume', info: 'Info' },
   paceModes: {
-    fast: { name: 'Quick overview', desc: 'The original pace. See the main stages without long pauses.' },
-    normal: { name: 'Relaxed journey', desc: 'About 1.5 times slower than before. More time to read and look around.' },
-    slow: { name: 'Deep exploration', desc: 'About 2.25 times slower than before. Take in every scene and read all the explanations.' }
+    fast: { short: 'Fast', name: 'Quick overview', desc: 'The original pace. See the main stages without long pauses.' },
+    normal: { short: 'Normal', name: 'Relaxed journey', desc: 'About 1.5 times slower than before. More time to read and look around.' },
+    slow: { short: 'Slow', name: 'Deep exploration', desc: 'About 2.25 times slower than before. Take in every scene and read all the explanations.' }
   },
   textHide: 'Hide interface', textShow: 'Show interface',
   enter: 'Begin observation', enterMute: 'Begin without sound',
@@ -518,10 +629,11 @@ zh: {
   gateSub: '观察黑洞在不断接近时呈现出的变化。光线会绕过黑洞，炽热气体形成明亮的光环，强引力也会改变时间的流逝。向下滚动即可前进。打开声音，体验会更加完整。',
   paceTitle: '选择探索节奏',
   paceLabel: '节奏：',
+  controlLabels: { soundOn: '声音 ✓', soundOff: '声音 ×', speed: '节奏', auto: '自动', autoOn: '自动：开', pause: '暂停', resume: '继续', info: '说明' },
   paceModes: {
-    fast: { name: '快速浏览', desc: '原有速度。快速体验主要阶段。' },
-    normal: { name: '从容探索', desc: '比原来的速度慢约一半，有更多时间阅读和观察。'  },
-    slow: { name: '深入探索', desc: '比原来的速度慢约2.25倍，可以仔细观察每个场景并读完全部说明。' }
+    fast: { short: '快', name: '快速浏览', desc: '原有速度。快速体验主要阶段。' },
+    normal: { short: '标准', name: '从容探索', desc: '比原来的速度慢约一半，有更多时间阅读和观察。'  },
+    slow: { short: '慢', name: '深入探索', desc: '比原来的速度慢约2.25倍，可以仔细观察每个场景并读完全部说明。' }
   },
   textHide: '隐藏界面', textShow: '显示界面',
   enter: '开始观测', enterMute: '静音开始',
@@ -620,8 +732,8 @@ function applyLang() {
   $('#goSound').textContent = t('enter');
   $('#goMute').textContent = t('enterMute');
   syncSndBtn(); syncAutoBtn(); syncPauseBtn();
-  $('#btnInfo').textContent = t('info');
-  $('#btnLang').textContent = LANG.toUpperCase();
+  $('#btnInfo').textContent = t('controlLabels').info;
+  $('#btnLang').textContent = LANG === 'zh' ? '中' : LANG.toUpperCase();
   $('#lD').textContent = t('lD'); $('#lV').textContent = t('lV');
   $('#glosT').textContent = t('glosT'); $('#glosL').textContent = t('glosL');
   $('#glosDl').innerHTML = t('glos').map(g => '<div><dt>' + g[0] + '</dt><dd>' + g[1] + '</dd></div>').join('');
@@ -971,7 +1083,7 @@ addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(resize, 1
    состояние
    ===================================================================== */
 const S = { state: 'gate', t: 0, p: 0, pt: 0, mx: 0, my: 0, mxT: 0, myT: 0, dragAz: 0, dragEl: 0,
-  auto: false, autoY: 0, paused: false, crossT: 0, bangT: 0, veil: 0, tint: [1, 1, 1], chap: -1, fixedScale: false, frames: 0, speedMode: 'normal' };
+  auto: false, autoY: 0, paused: false, crossT: 0, bangT: 0, veil: 0, tint: [1, 1, 1], chap: -1, fixedScale: false, frames: 0, speedMode: 'normal', centerBlend: 0, centering: false };
 const GX = { yaw: .4, pitch: .62, dist: 2.6, t: 0, birth: 0, seed: 0, N: 0, data: null, info: null, idle: 0, vao: null, buf: null, VP: null, sel: -1 };
 const setState = s => { S.state = s; root.dataset.s = s; };
 
@@ -989,8 +1101,8 @@ function syncSpeedUI() {
   });
   const b = $('#btnSpeed');
   if (b && modes) {
-    b.textContent = t('paceLabel') + modes[S.speedMode].name;
-    b.title = modes[S.speedMode].desc;
+    b.textContent = t('controlLabels').speed + ' · ' + (modes[S.speedMode].short || modes[S.speedMode].name);
+    b.title = modes[S.speedMode].name + ' — ' + modes[S.speedMode].desc;
     b.setAttribute('aria-label', modes[S.speedMode].name + '. ' + modes[S.speedMode].desc);
   }
 }
@@ -1058,7 +1170,10 @@ function camBH() {
   const fit = sceneFitScale();
   const fov = 58 + 24 * sstep(.5, 1, p);
   const tan = Math.tan(fov * Math.PI / 360) * fit;
-  const off = asp < .78 ? [0, .26] : asp < 1.3 ? [.05, .08] : [.14, 0];
+  const narrowScreen = asp < 1.3;
+  const mobileStartLift = lerp(asp < .78 ? .26 : .08, 0, sstep(0, 1, S.centerBlend));
+  const mobileStartSide = lerp(asp < .78 ? 0 : .05, 0, sstep(0, 1, S.centerBlend));
+  const off = narrowScreen ? [mobileStartSide, mobileStartLift] : [.14, 0];
   return { R, pos, r, u, f, tan, off };
 }
 
@@ -1080,7 +1195,7 @@ function camGX() {
   const fit = sceneFitScale();
   const dist = GX.dist * fit;
   const eye = [dist * cp * Math.sin(GX.yaw), dist * sp, dist * cp * Math.cos(GX.yaw)];
-  const target = aspect < .78 ? [0, -.95, 0] : aspect < 1.3 ? [-.28, -.3, 0] : [-.62, 0, 0];
+  const target = [0, 0, 0];
   GX.VP = mmul(persp(GFOV, W / H, .02, 100), lookAt(eye, target, [0, 1, 0]));
 }
 
@@ -1365,6 +1480,8 @@ const CROSS_END = 9.8;
    переходы между сценами
    ===================================================================== */
 function enter(sound) {
+  S.centerBlend = reduced ? 1 : 0;
+  S.centering = !reduced;
   A.on = sound;
   if (sound) { A.init(); if (A.ctx) A.ctx.resume(); }
   $('#gate').classList.add('out');
@@ -1387,6 +1504,7 @@ function startBang(seed) {
 }
 function fallAgain() {
   A.reset();
+  S.centerBlend = 1; S.centering = false;
   S.veil = 1; S.p = S.pt = 0; S.dragAz = S.dragEl = 0; S.chap = -1;
   root.classList.remove('lock', 'tele-on');
   scrollTo(0, 0);
@@ -1395,9 +1513,9 @@ function fallAgain() {
 }
 
 /* ---------- управление ---------- */
-function syncSndBtn() { const b = $('#btnSnd'); b.textContent = A.on ? t('sndOn') : t('sndOff'); b.setAttribute('aria-pressed', String(A.on)); }
-function syncAutoBtn() { const b = $('#btnAuto'); b.setAttribute('aria-pressed', String(S.auto)); b.textContent = S.auto ? t('autoOn') : t('auto'); }
-function syncPauseBtn() { const b = $('#btnPause'); b.setAttribute('aria-pressed', String(S.paused)); b.textContent = S.paused ? t('resume') : t('pause'); }
+function syncSndBtn() { const b = $('#btnSnd'); b.textContent = A.on ? t('controlLabels').soundOn : t('controlLabels').soundOff; b.title = A.on ? t('sndOn') : t('sndOff'); b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(A.on)); }
+function syncAutoBtn() { const b = $('#btnAuto'); b.setAttribute('aria-pressed', String(S.auto)); b.textContent = S.auto ? t('controlLabels').autoOn : t('controlLabels').auto; b.title = S.auto ? t('autoOn') : t('auto'); }
+function syncPauseBtn() { const b = $('#btnPause'); b.setAttribute('aria-pressed', String(S.paused)); b.textContent = S.paused ? t('controlLabels').resume : t('controlLabels').pause; b.title = S.paused ? t('resume') : t('pause'); }
 function toggleSound() {
   if (!A.ctx && !A.on) { A.on = true; if (!A.init()) { A.on = false; toast(t('toasts').noSnd); return; } A.ctx.resume(); if (S.state === 'universe') A.startPad(GX.seed); }
   else A.setOn(!A.on);
@@ -1643,6 +1761,7 @@ function frame(now) {
   const rawdt = (now - last) / 1000; last = now;
   const dt = Math.min(.05, rawdt);
   S.t += dt; S.frames++;
+  if (S.centering) { S.centerBlend = Math.min(1, S.centerBlend + dt / 1.65); if (S.centerBlend >= 1) S.centering = false; }
   S.mx += (S.mxT - S.mx) * (1 - Math.exp(-dt * 4)); S.my += (S.myT - S.my) * (1 - Math.exp(-dt * 4));
   const relax = Math.exp(-dt * .18); if (!drag) { S.dragAz *= relax; S.dragEl *= relax; }
   S.veil = Math.max(0, S.veil - dt * .8);

@@ -1,22 +1,79 @@
-# SimulationBlackHole
+<img src="banner/banner2.png" alt="Preview">
 
-![License](https://img.shields.io/badge/License-MIT-blue.svg)
+# Event Horizon
+
 ![WebGL](https://img.shields.io/badge/WebGL-2-red)
 
-> Падение в чёрную дыру в реальном времени. Один файл, ни сервера, ни библиотек, ни картинок.
+> Falling into a black hole in real time. A single file, no server, no libraries, no images.
 
-## Содержание проекта
+## Overview
 
-Это один HTML-файл, в котором нет ни сервера, ни библиотек, ни изображений, ни шрифтов. Чёрная дыра здесь это фрагментный шейдер: он трассирует лучи света по геодезическим Шварцшильда, и каждый пиксель на экране это луч, который видеокарта считает прямо сейчас. Готовых картинок нет, всё рождается из уравнений общей теории относительности.
+**Event Horizon** is an interactive mathematical visualization of a black hole, exploring the extreme behavior of light and spacetime in the presence of strong gravitational fields.
 
-Листаешь вниз, падаешь. По пути появляются главы: про то, как свет огибает дыру, почему одна сторона диска ярче, как растягивается время у горизонта. Слева тикает телеметрия: расстояние до горизонта, замедление времени, красное смещение. Звук тоже собран из ничего: несколько осцилляторов, шум и свёрточный ревербератор, ни одного аудиофайла. Всё это один файл, открывающийся в браузере без интернета.
+Rather than relying on pre-rendered imagery or visual approximations alone, the simulation uses mathematical models inspired by general relativity to construct the appearance of a black hole and its surrounding universe in real time.
 
-В конце вселенная. До ста восьмидесяти тысяч точек, рождённых из одного seed: спиральная галактика, которую можно вращать, приближать и тыкать в звёзды. Ссылку на конкретную вселенную можно скопировать и отправить, она откроется у того, кому ты её послал. Где-то там спрятан код Konami, и если его набрать, диск становится квазаром.
+The experience combines relativistic light propagation, gravitational lensing, spacetime curvature, and a procedural cosmic environment into a self-contained browser application.
 
-Это не просто демонстрация шейдеров, а маленькая история о падении, умещённая в один HTML. Весь код, от трассировки лучей и генерации галактики до звука и вёрстки, полностью написан Claude. Мне оставалось только открыть файл и наблюдать, как оно работает.
+The goal is to make the geometry of extreme gravity visually accessible through an interactive experience grounded in physics.
 
-## Актуальная лицензия
+## Physical Model
 
-Этот проект распространяется под лицензией MIT. Делайте что хотите, только не забывайте про автора.
+The simulation is based on the **Schwarzschild solution to Einstein's field equations**, describing the spacetime geometry outside a non-rotating, spherically symmetric mass.
 
-> Она дает широкие права на использование проекта. Вы можете использовать код в личных и коммерческих целях, копировать его целиком или частично, изменять под свои задачи, объединять с другим кодом, публиковать, распространять, сублицензировать и продавать копии или производные работы. Дополнительные разрешения спрашивать не нужно, роялти платить также не нужно. Единственное условие состоит в том, чтобы во всех копиях или существенных частях проекта сохранялись уведомление об авторских правах и текст разрешения. Если вы берете код и включаете его в свой проект, включайте вместе с ним упоминание автора и саму лицензию MIT. Это нужно для того, чтобы происхождение кода оставалось прозрачным.
+The visualization explores the consequences of this geometry through the behavior of light and the distortion of the observable universe near the black hole.
+
+## Features
+
+- **Schwarzschild Geometry** - A mathematical model of spacetime around a non-rotating black hole.
+- **Relativistic Light Propagation** - Light trajectories modeled using the geometry of curved spacetime.
+- **Gravitational Lensing** - Visual exploration of the extreme deflection of light around massive objects.
+- **Event Horizon** - An interactive approach toward the Schwarzschild radius.
+- **Relativistic Effects** - Visualization of gravitational redshift, time dilation, and the distortion of the surrounding environment.
+- **Procedural Galaxy** - A generated spiral galaxy containing up to 180,000 stars.
+- **Real-Time Telemetry** - Distance to the event horizon and descent velocity.
+- **Procedural Audio** - A synthesized soundscape generated entirely through the Web Audio API.
+- **Interactive Exploration** - Multiple descent speeds and controls for observing the simulation.
+- **Self-Contained Architecture** - Rendering, mathematical logic, interface, and audio in a single HTML file.
+
+## Technology
+
+| Component | Technology |
+|---|---|
+| Structure | HTML5 |
+| Interface | CSS3 |
+| Simulation | JavaScript |
+| Graphics | WebGL / GLSL |
+| Physical Model | Schwarzschild Spacetime |
+| Light Propagation | Relativistic Geodesics |
+| Audio | Web Audio API |
+| Environment | Procedural Generation |
+
+## Getting Started
+
+The entire simulation is contained in a single `index.html` file.
+
+### Run locally
+
+```bash
+git clone https://github.com/just-not-google/EventHorizon.git
+```
+
+Open `index.html` in a modern browser.
+
+No dependencies, build tools, backend, or external assets are required.
+
+## Scientific Scope
+
+EventHorizon is a mathematical visualization based on the Schwarzschild spacetime model and selected relativistic effects.
+
+It is designed to explore the behavior of light and the visual consequences of extreme gravity.
+
+The simulation does not attempt to model every astrophysical process, including black hole rotation, accretion dynamics, or quantum gravitational effects.
+
+Its purpose is to provide an interactive and visually intuitive exploration of the physics of black holes.
+
+## License
+
+The license prohibits commercial use. Distribution is permitted for testing and educational purposes only.
+
+See [LICENSE](LICENSE) for details.
